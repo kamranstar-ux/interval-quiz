@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interval — Audio Round</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+:root{
+  --paper:#EFE6D5; --card:#F8F2E6; --stub:#E6DAC4;
+  --ink:#1C1714; --ink-soft:#6B5F52; --rule:#CDBFA8;
+  --red:#BC2F1B; --amber:#B8820F; --teal:#1C6A62;
+  --f-display:"Oswald","Arial Narrow",sans-serif;
+  --f-body:"Instrument Sans",Helvetica,Arial,sans-serif;
+  --f-stub:"Courier Prime","Courier New",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#14110E; --card:#211C16; --stub:#2A241C;
+    --ink:#EFE4D1; --ink-soft:#9D9081; --rule:#3D3429;
+    --red:#E4634A; --amber:#DEA73E; --teal:#4FAA9D;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--f-body);font-size:16px;line-height:1.5;
+  display:flex;flex-direction:column;align-items:center;
+  padding:22px max(16px,env(safe-area-inset-left,0px)) 48px;
+}
+img{max-width:100%}
+.wrap{width:100%;max-width:730px;display:flex;flex-direction:column;gap:18px}
+.mast{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mast h1{font-family:var(--f-display);font-weight:700;font-size:clamp(26px,7vw,40px);
+  letter-spacing:.06em;text-transform:uppercase;margin:0;line-height:1}
+.mast h1 em{font-style:normal;color:var(--red)}
+.mastright{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sub{font-family:var(--f-stub);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.homebtn{font-family:var(--f-stub);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  padding:7px 12px;background:transparent;color:var(--ink);border:1.5px solid var(--rule);cursor:pointer}
+.homebtn:hover{border-color:var(--ink-soft)}
+
+.ticket{position:relative;display:flex;background:var(--card);border:1.5px solid var(--rule);
+  box-shadow:0 2px 0 var(--rule);overflow:hidden}
+.rail{flex:0 0 72px;background:var(--stub);border-right:2px dashed var(--rule);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:16px 0;font-family:var(--f-stub);font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-soft);text-align:center;gap:10px}
+.rail .vert{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.3em}
+.rail .big{font-family:var(--f-display);font-size:26px;font-weight:600;color:var(--ink);line-height:1}
+.rail .lbl{font-size:9px;letter-spacing:.14em;display:block;margin-bottom:2px}
+.panel{flex:1;min-width:0;padding:20px;display:flex;flex-direction:column;gap:16px}
+.ticket::before,.ticket::after{content:"";position:absolute;left:72px;width:16px;height:16px;
+  background:var(--paper);border:1.5px solid var(--rule);border-radius:50%;transform:translateX(-50%)}
+.ticket::before{top:-9px}
+.ticket::after{bottom:-9px}
+
+.lede{margin:0;color:var(--ink-soft);font-size:15px;max-width:54ch}
+.btn{font-family:var(--f-display);font-weight:600;font-size:17px;letter-spacing:.14em;
+  text-transform:uppercase;padding:13px 22px;background:var(--red);color:#F8F2E6;
+  border:none;cursor:pointer;align-self:flex-start}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
+.btn:disabled{background:var(--rule);color:var(--ink-soft);cursor:default;filter:none}
+.btnrow{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.pick{font-family:var(--f-stub);font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  padding:9px 14px;background:transparent;color:var(--ink);border:1.5px solid var(--rule);
+  cursor:pointer;text-align:left;line-height:1.3}
+.pick small{display:block;font-size:9.5px;letter-spacing:.06em;color:var(--ink-soft);margin-top:3px;text-transform:none}
+.pick[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pick[aria-pressed="true"] small{color:var(--card);opacity:.75}
+.pick:disabled{opacity:.4;cursor:default}
+:where(button,input,select,[tabindex]):focus-visible{outline:2.5px solid var(--amber);outline-offset:2px}
+
+.meterwrap{height:5px;background:var(--rule);position:relative;overflow:hidden}
+.meter{position:absolute;inset:0 auto 0 0;background:var(--teal);width:0%}
+.qmeta{display:flex;justify-content:space-between;gap:12px;font-family:var(--f-stub);
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);flex-wrap:wrap}
+.qmeta b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+
+.speaker{display:flex;align-items:center;gap:14px;border:1.5px solid var(--rule);
+  background:var(--stub);padding:16px 18px;position:relative;overflow:hidden;min-height:92px}
+/* The player is on-screen and painted — a hidden or transparent frame gets its
+   sound cut by the browser — but an opaque mask sits over it so the video, which
+   would give the answer away, is never seen. */
+/* The frame is deliberately larger than the panel and centred, with the panel
+   clipping it. A 84px-tall player has no play button to hit; a 240px one does,
+   and the band the panel shows is exactly the middle of it — so a tap always
+   lands on the play button or the video body, never on YouTube's title link or
+   its "Watch on YouTube" corner, both of which fall outside the clip. */
+#yt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:1200px;height:315px;z-index:0}   /* wider than any panel, so no dead edge */
+#yt iframe{width:100%;height:100%;border:0;display:block}
+#ytmask{position:absolute;inset:0;z-index:1;background:var(--stub)}
+#ytmask.pass{pointer-events:none}   /* lets a tap reach the player underneath */
+.speaker.tappable{border-color:var(--teal);cursor:pointer}
+.speaker.tappable #ytmask{background:rgba(28,106,98,.13)}
+/* The dot and the wording sit above the mask, so without this they swallow the
+   tap and it never reaches the player underneath — which is why tapping the
+   panel did nothing at all. */
+.speaker.tappable .cone,
+.speaker.tappable .conetxt,
+.speaker.tappable .conetxt *{pointer-events:none}
+.cone{width:52px;height:52px;flex:0 0 auto;border-radius:50%;border:3px solid var(--ink-soft);
+  display:grid;place-items:center;position:relative;z-index:2}
+.cone::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--ink-soft)}
+.cone.live{border-color:var(--red);animation:pulse .5s ease-in-out infinite alternate}
+.cone.live::after{background:var(--red)}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.13)}}
+.conetxt{min-width:0;position:relative;z-index:2}
+.conetxt .h{font-family:var(--f-display);font-size:19px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.conetxt .p{font-size:13.5px;color:var(--ink-soft)}
+
+.qtext{font-family:var(--f-display);font-weight:500;font-size:clamp(19px,4.4vw,25px);
+  line-height:1.2;margin:0;text-wrap:balance}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:flex-start;gap:11px;font-family:var(--f-body);font-size:15.5px;
+  text-align:left;padding:12px 14px;background:transparent;color:var(--ink);
+  border:1.5px solid var(--rule);cursor:pointer;width:100%}
+.opt:hover:not(:disabled){border-color:var(--ink-soft)}
+.opt:disabled{cursor:default}
+.opt .key{flex:0 0 auto;font-family:var(--f-stub);font-size:11px;font-weight:700;
+  border:1.5px solid var(--rule);width:22px;height:22px;display:grid;place-items:center;margin-top:1px}
+.opt.right{border-color:var(--teal);background:rgba(28,106,98,.12)}
+.opt.right .key{border-color:var(--teal);background:var(--teal);color:var(--card)}
+.opt.wrong{border-color:var(--red);background:rgba(188,47,27,.11)}
+.opt.wrong .key{border-color:var(--red);background:var(--red);color:var(--card)}
+.opt.dim{opacity:.45}
+
+.reveal{border-top:2px dashed var(--rule);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.vline{font-family:var(--f-display);font-weight:600;font-size:19px;letter-spacing:.1em;text-transform:uppercase}
+.vline.ok{color:var(--teal)} .vline.no{color:var(--red)}
+.fact{margin:0;font-size:14.5px;color:var(--ink-soft)}
+.fact b{color:var(--ink)}
+
+.stamp{display:inline-block;border:3px solid var(--red);color:var(--red);
+  font-family:var(--f-display);font-weight:700;font-size:clamp(20px,5vw,29px);
+  letter-spacing:.1em;text-transform:uppercase;padding:8px 16px;transform:rotate(-3deg);align-self:flex-start}
+.stamp.hit{border-color:var(--teal);color:var(--teal)}
+.stamp.big{border-color:var(--amber);color:var(--amber)}
+.tallies{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1.5px;
+  background:var(--rule);border:1.5px solid var(--rule)}
+.tally{background:var(--card);padding:12px 13px}
+.tally .n{font-family:var(--f-display);font-weight:600;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.tally .k{font-family:var(--f-stub);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft);margin-top:5px}
+.secthead{font-family:var(--f-stub);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+
+.warn{border:1.5px solid var(--amber);background:rgba(184,130,15,.1);padding:13px 15px;font-size:14.5px}
+.rows{display:flex;flex-direction:column;gap:1.5px;background:var(--rule);border:1.5px solid var(--rule);
+  max-height:470px;overflow-y:auto}
+.row{background:var(--card);padding:10px 12px;display:grid;
+  grid-template-columns:1fr 132px 70px 70px 14px;gap:8px;align-items:center}
+.row .nm{min-width:0}
+.row .nm b{display:block;font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.row .nm span{font-family:var(--f-stub);font-size:10.5px;color:var(--ink-soft)}
+.row .nm i{font-style:normal;color:var(--teal);font-family:var(--f-stub);font-size:10px;letter-spacing:.1em}
+.row input{font-family:var(--f-stub);font-size:12px;padding:7px 8px;width:100%;min-width:0;
+  background:var(--paper);color:var(--ink);border:1.5px solid var(--rule)}
+.row input.ok{border-color:var(--teal)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--rule);justify-self:center}
+.dot.on{background:var(--teal)}
+.rowhead{background:var(--stub);padding:8px 12px;display:grid;
+  grid-template-columns:1fr 132px 70px 70px 14px;gap:8px;
+  font-family:var(--f-stub);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+@media (max-width:620px){
+  .rowhead{display:none}
+  .row{grid-template-columns:1fr 70px 70px}
+  .row input.url{grid-column:1/-1}
+  .row .dot{display:none}
+}
+textarea{width:100%;min-height:110px;font-family:var(--f-stub);font-size:11.5px;
+  background:var(--paper);color:var(--ink);border:1.5px solid var(--rule);padding:10px}
+.foot{font-family:var(--f-stub);font-size:10.5px;letter-spacing:.08em;color:var(--ink-soft);
+  text-align:center;line-height:1.6;max-width:64ch;margin:0 auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="mast">
+    <h1>Audio <em>Round</em></h1>
+    <div class="mastright">
+      <span class="sub" id="mastsub">Name the film</span>
+      <button class="homebtn" id="btnHomeTop" type="button" hidden>Home</button>
+    </div>
+  </header>
+
+  <div class="ticket">
+    <div class="rail">
+      <span class="vert" id="railTop">Listen</span>
+      <div><span class="lbl" id="railLbl">Tracks</span><span class="big" id="railBig">—</span></div>
+      <span class="vert" id="railBot">Admit one</span>
+    </div>
+    <div class="panel">
+
+      <!-- START -->
+      <section id="scrStart">
+        <div style="display:flex;flex-direction:column;gap:15px">
+          <p class="lede">Ten seconds of a song, then questions off it. All 200 tracks are loaded and checked — pick how much you want to hear and start. The hook is generous; the prelude and the antara are not.</p>
+          <div id="readyBox"></div>
+          <div>
+            <div class="secthead" style="margin-bottom:8px">Round</div>
+            <div class="btnrow" id="types"></div>
+          </div>
+          <div>
+            <div class="secthead" style="margin-bottom:8px">What you hear</div>
+            <div class="btnrow" id="modes"></div>
+          </div>
+          <div id="eraWrap">
+            <div class="secthead" style="margin-bottom:8px">Era</div>
+            <div class="btnrow" id="eras"></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn" id="btnStart">Start listening</button>
+            <button class="btn ghost" id="btnSetup">Track setup</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLAY -->
+      <section id="scrPlay" hidden>
+        <div style="display:flex;flex-direction:column;gap:15px">
+          <div class="meterwrap"><div class="meter" id="meter"></div></div>
+          <div class="qmeta">
+            <span id="progA">Track <b>1</b> / <b>10</b></span>
+            <span id="progB"></span>
+            <span>Score <b id="score">0</b></span>
+          </div>
+          <div class="speaker">
+            <div id="yt"></div><div id="ytmask"></div>
+            <div class="cone" id="cone"></div>
+            <div class="conetxt">
+              <div class="h" id="spkH">Ready</div>
+              <div class="p" id="spkP">Tap play to hear the clip</div>
+            </div>
+          </div>
+          <div class="btnrow">
+            <button class="btn" id="btnPlay">Play clip</button>
+            <button class="btn ghost" id="btnReplay" disabled>Replay (1 left)</button>
+            <button class="btn ghost" id="btnNoSound">No sound?</button>
+            <button class="btn ghost" id="btnSkip" hidden>Skip track</button>
+          </div>
+          <h2 class="qtext" id="qtext">Which film is this song from?</h2>
+          <div class="opts" id="opts"></div>
+          <div class="reveal" id="reveal" hidden>
+            <div class="vline" id="vline">—</div>
+            <p class="fact" id="fact"></p>
+            <button class="btn" id="btnNext">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- END -->
+      <section id="scrEnd" hidden>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="stamp" id="stamp">—</div>
+          <div class="tallies">
+            <div class="tally"><div class="n" id="tCorrect">0</div><div class="k">Correct</div></div>
+            <div class="tally"><div class="n" id="tScore">0</div><div class="k">Score</div></div>
+            <div class="tally"><div class="n" id="tFirst">0</div><div class="k">First listen</div></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn" id="btnAgain">Another round</button>
+            <button class="btn ghost" id="btnHome">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETUP -->
+      <section id="scrSetup" hidden>
+        <div style="display:flex;flex-direction:column;gap:15px">
+          <div class="warn" id="setupNote"></div>
+          <p class="lede">The start seconds below were worked out from each song's length, so some will be a little off. Change any of them and the new value is kept in this browser. Replacing a link is fine too — paste a YouTube URL or its 11-character id.</p>
+          <div class="rowhead"><span>Song</span><span>YouTube link</span><span>Hook s</span><span>Antara s</span><span></span></div>
+          <div class="rows" id="rows"></div>
+          <div class="btnrow">
+            <button class="btn ghost" id="btnExport">Show JSON</button>
+            <button class="btn ghost" id="btnImport">Paste JSON</button>
+            <button class="btn" id="btnBack">Done</button>
+          </div>
+          <div id="ioBox" hidden>
+            <div class="secthead" style="margin-bottom:7px" id="ioLbl">JSON</div>
+            <textarea id="io" spellcheck="false"></textarea>
+            <div class="btnrow" style="margin-top:9px">
+              <button class="btn ghost" id="btnApply" hidden>Apply</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <p class="foot">Audio streams from YouTube's embedded player. Nothing is hosted here and all rights remain with the labels, composers and performers.</p>
+</div>
+
+
+<script>
+(function(){
+"use strict";
+
+/* title, film, year, era */
+var SONGS = [
+["Chaudhvin Ka Chand Ho","Chaudhvin Ka Chand",1960,"60s"],
+["Pyar Kiya To Darna Kya","Mughal-e-Azam",1960,"60s"],
+["Chalo Ek Baar Phir Se","Gumrah",1963,"60s"],
+["Mere Mehboob Tujhe","Mere Mehboob",1963,"60s"],
+["Jo Wada Kiya Woh Nibhana Padega","Taj Mahal",1963,"60s"],
+["Taarif Karoon Kya Uski","Kashmir Ki Kali",1964,"60s"],
+["Dost Dost Na Raha","Sangam",1964,"60s"],
+["Lag Ja Gale","Woh Kaun Thi?",1964,"60s"],
+["Aaj Phir Jeene Ki Tamanna Hai","Guide",1965,"60s"],
+["Jaan Pehchan Ho","Gumnaam",1965,"60s"],
+["Ae Meri Zohra Jabeen","Waqt",1965,"60s"],
+["Baharon Phool Barsao","Suraj",1966,"60s"],
+["Aaja Aaja Main Hoon Pyar Tera","Teesri Manzil",1966,"60s"],
+["Likhe Jo Khat Tujhe","Kanyadaan",1968,"60s"],
+["Ek Chatur Naar","Padosan",1968,"60s"],
+["Mere Sapno Ki Rani","Aradhana",1969,"60s"],
+["Roop Tera Mastana","Aradhana",1969,"60s"],
+["Yeh Shaam Mastani","Kati Patang",1970,"70s"],
+["Piya Tu Ab To Aaja","Caravan",1971,"70s"],
+["Dum Maro Dum","Hare Rama Hare Krishna",1971,"70s"],
+["Chalte Chalte","Pakeezah",1972,"70s"],
+["Main Shayar To Nahin","Bobby",1973,"70s"],
+["Chura Liya Hai Tumne","Yaadon Ki Baaraat",1973,"70s"],
+["Jai Jai Shiv Shankar","Aap Ki Kasam",1974,"70s"],
+["Tere Bina Zindagi Se","Aandhi",1975,"70s"],
+["Mehbooba Mehbooba","Sholay",1975,"70s"],
+["Yeh Dosti Hum Nahin Todenge","Sholay",1975,"70s"],
+["Kabhi Kabhie Mere Dil Mein","Kabhi Kabhie",1976,"70s"],
+["My Name Is Anthony Gonsalves","Amar Akbar Anthony",1977,"70s"],
+["Parda Hai Parda","Amar Akbar Anthony",1977,"70s"],
+["Bachna Ae Haseeno","Hum Kisise Kum Naheen",1977,"70s"],
+["Khaike Paan Banaras Wala","Don",1978,"70s"],
+["O Saathi Re","Muqaddar Ka Sikandar",1978,"70s"],
+["Dafliwale Dafli Baja","Sargam",1979,"70s"],
+["Om Shanti Om","Karz",1980,"80s"],
+["Aap Jaisa Koi","Qurbani",1980,"80s"],
+["Yaad Aa Rahi Hai","Love Story",1981,"80s"],
+["Dil Cheez Kya Hai","Umrao Jaan",1981,"80s"],
+["Jimmy Jimmy Aaja","Disco Dancer",1982,"80s"],
+["Ae Zindagi Gale Laga Le","Sadma",1983,"80s"],
+["Hawa Hawai","Mr. India",1987,"80s"],
+["Papa Kehte Hain","Qayamat Se Qayamat Tak",1988,"80s"],
+["Ek Do Teen","Tezaab",1988,"80s"],
+["Dil Deewana","Maine Pyar Kiya",1989,"80s"],
+["Kabootar Ja Ja","Maine Pyar Kiya",1989,"80s"],
+["Tumse Milke","Parinda",1989,"80s"],
+["Oye Oye","Tridev",1989,"80s"],
+["Pehla Nasha","Jo Jeeta Wohi Sikandar",1992,"90s"],
+["Jaadu Teri Nazar","Darr",1993,"90s"],
+["Choli Ke Peeche","Khalnayak",1993,"90s"],
+["Didi Tera Devar Deewana","Hum Aapke Hain Koun..!",1994,"90s"],
+["Ae Kaash Ke Hum","Kabhi Haan Kabhi Naa",1994,"90s"],
+["Tu Cheez Badi Hai Mast","Mohra",1994,"90s"],
+["Tujhe Dekha To Ye Jaana Sanam","Dilwale Dulhania Le Jayenge",1995,"90s"],
+["Hai Rama","Rangeela",1995,"90s"],
+["Tanha Tanha","Rangeela",1995,"90s"],
+["Sandese Aate Hain","Border",1997,"90s"],
+["Dil To Pagal Hai","Dil To Pagal Hai",1997,"90s"],
+["Chand Taare","Yes Boss",1997,"90s"],
+["Chaiyya Chaiyya","Dil Se..",1998,"90s"],
+["Kuch Kuch Hota Hai","Kuch Kuch Hota Hai",1998,"90s"],
+["Taal Se Taal Mila","Taal",1999,"90s"],
+["Dola Re Dola","Devdas",2002,"00s"],
+["Bhaage Re Mann","Chameli",2003,"00s"],
+["Kal Ho Naa Ho","Kal Ho Naa Ho",2003,"00s"],
+["Dhoom Machale","Dhoom",2004,"00s"],
+["Kajra Re","Bunty Aur Babli",2005,"00s"],
+["Kaisi Paheli Zindagani","Parineeta",2005,"00s"],
+["Bheegi Bheegi","Gangster",2006,"00s"],
+["Beedi","Omkara",2006,"00s"],
+["Rang De Basanti","Rang De Basanti",2006,"00s"],
+["Tere Bina","Guru",2007,"00s"],
+["Aaoge Jab Tum","Jab We Met",2007,"00s"],
+["Pappu Can't Dance","Jaane Tu Ya Jaane Na",2008,"00s"],
+["Dhan Te Nan","Kaminey",2009,"00s"],
+["Masakali","Delhi-6",2009,"00s"],
+["Ainvayi Ainvayi","Band Baaja Baaraat",2010,"10s"],
+["Ik Junoon","Zindagi Na Milegi Dobara",2011,"10s"],
+["Senorita","Zindagi Na Milegi Dobara",2011,"10s"],
+["Tum Hi Ho","Aashiqui 2",2013,"10s"],
+["Ye Tune Kya Kiya","Once Upon a Time in Mumbai Dobaara!",2013,"10s"],
+["Badtameez Dil","Yeh Jawaani Hai Deewani",2013,"10s"],
+["Deewani Mastani","Bajirao Mastani",2015,"10s"],
+["Gerua","Dilwale",2015,"10s"],
+["Agar Tum Saath Ho","Tamasha",2015,"10s"],
+["Channa Mereya","Ae Dil Hai Mushkil",2016,"10s"],
+["Nashe Si Chadh Gayi","Befikre",2016,"10s"],
+["Kar Gayi Chull","Kapoor & Sons",2016,"10s"],
+["Sahiba","Phillauri",2017,"10s"],
+["Dilbaro","Raazi",2018,"10s"],
+["Apna Time Aayega","Gully Boy",2019,"10s"],
+["Bekhayali","Kabir Singh",2019,"10s"],
+["Ghungroo","War",2019,"10s"],
+["Rait Zara Si","Atrangi Re",2021,"20s"],
+["Kesariya","Brahmastra",2022,"20s"],
+["Arjan Vailly","Animal",2023,"20s"],
+["Chaleya","Jawan",2023,"20s"],
+["Jhoome Jo Pathaan","Pathaan",2023,"20s"],
+["Tum Kya Mile","Rocky Aur Rani Kii Prem Kahaani",2023,"20s"],
+["Aaj Ki Raat","Stree 2",2024,"20s"],
+
+/* ---- added: 100 more ---- */
+["Dheere Dheere Se","Aashiqui",1990,"90s"],
+["Nazar Ke Samne","Aashiqui",1990,"90s"],
+["Mujhe Neend Na Aaye","Dil",1990,"90s"],
+["Jab Koi Baat Bigad Jaye","Jurm",1990,"90s"],
+["Dekha Hai Pehli Baar","Saajan",1991,"90s"],
+["Bahut Pyar Karte Hain","Saajan",1991,"90s"],
+["Dil Hai Ke Manta Nahin","Dil Hai Ke Manta Nahin",1991,"90s"],
+["Tumhe Apna Banane Ki Kasam","Sadak",1991,"90s"],
+["Saathiya Tune Kya Kiya","Love",1991,"90s"],
+["Dhak Dhak Karne Laga","Beta",1992,"90s"],
+["Tu Mujhe Kabool","Khuda Gawah",1992,"90s"],
+["Aisi Deewangi","Deewana",1992,"90s"],
+["Ae Mere Humsafar","Baazigar",1993,"90s"],
+["Tu Mere Saamne","Darr",1993,"90s"],
+["Ghunghat Ki Aad Se","Hum Hain Rahi Pyar Ke",1993,"90s"],
+["Nayak Nahi Khalnayak","Khalnayak",1993,"90s"],
+["Ek Ladki Ko Dekha","1942: A Love Story",1994,"90s"],
+["Kuch Na Kaho","1942: A Love Story",1994,"90s"],
+["Tip Tip Barsa Paani","Mohra",1994,"90s"],
+["Pehla Pehla Pyar Hai","Hum Aapke Hain Koun..!",1994,"90s"],
+["Mujhse Juda Hokar","Hum Aapke Hain Koun..!",1994,"90s"],
+["Chura Ke Dil Mera","Main Khiladi Tu Anari",1994,"90s"],
+["Ole Ole","Yeh Dillagi",1994,"90s"],
+["Jeeta Tha Jiske Liye","Dilwale",1994,"90s"],
+["Rangeela Re","Rangeela",1995,"90s"],
+["Mehndi Laga Ke Rakhna","Dilwale Dulhania Le Jayenge",1995,"90s"],
+["Ruk Ja O Dil Deewane","Dilwale Dulhania Le Jayenge",1995,"90s"],
+["Jaati Hoon Main","Karan Arjun",1995,"90s"],
+["Husn Hai Suhana","Coolie No. 1",1995,"90s"],
+["Pardesi Pardesi","Raja Hindustani",1996,"90s"],
+["Aaye Ho Meri Zindagi Mein","Raja Hindustani",1996,"90s"],
+["Yaara O Yaara","Jeet",1996,"90s"],
+["Jhanjhariya","Krishna",1996,"90s"],
+["Ghar Se Nikalte Hi","Papa Kehte Hain",1996,"90s"],
+["Yeh Dil Deewana","Pardes",1997,"90s"],
+["I Love My India","Pardes",1997,"90s"],
+["Neend Churai Meri","Ishq",1997,"90s"],
+["Duniya Haseeno Ka Mela","Gupt",1997,"90s"],
+["Main Koi Aisa Geet Gaoon","Yes Boss",1997,"90s"],
+["Are Re Are","Dil To Pagal Hai",1997,"90s"],
+["Koi Mil Gaya","Kuch Kuch Hota Hai",1998,"90s"],
+["Ladki Badi Anjani Hai","Kuch Kuch Hota Hai",1998,"90s"],
+["Pyaar To Hona Hi Tha","Pyaar To Hona Hi Tha",1998,"90s"],
+["Sapne Mein Milti Hai","Satya",1998,"90s"],
+["Chamma Chamma","China Gate",1998,"90s"],
+["Nimbooda","Hum Dil De Chuke Sanam",1999,"90s"],
+["Tadap Tadap","Hum Dil De Chuke Sanam",1999,"90s"],
+["Ishq Bina","Taal",1999,"90s"],
+["Hoshwalon Ko Khabar Kya","Sarfarosh",1999,"90s"],
+["Chaha Hai Tujhko","Mann",1999,"90s"],
+["Chahe Koi Mujhe Junglee Kahe","Junglee",1961,"60s"],
+["Ehsan Tera Hoga Mujh Par","Junglee",1961,"60s"],
+["Teri Pyari Pyari Surat Ko","Sasural",1961,"60s"],
+["Husnwale Tera Jawab Nahin","Gharana",1961,"60s"],
+["Ae Gulbadan","Professor",1962,"60s"],
+["Baar Baar Dekho","China Town",1962,"60s"],
+["Yeh Mera Prem Patra","Sangam",1964,"60s"],
+["Chahunga Main Tujhe","Dosti",1964,"60s"],
+["Yeh Chand Sa Roshan Chehra","Kashmir Ki Kali",1964,"60s"],
+["Pukarta Chala Hoon Main","Mere Sanam",1965,"60s"],
+["Ae Nargis-e-Mastana","Arzoo",1965,"60s"],
+["Mere Dushman","Aaye Din Bahar Ke",1966,"60s"],
+["Dil Ke Jharokhe Mein","Brahmachari",1968,"60s"],
+["Teri Aankhon Ke Siva","Chirag",1969,"60s"],
+["Yeh Duniya Yeh Mehfil","Heer Raanjha",1970,"70s"],
+["Zindagi Ka Safar","Safar",1970,"70s"],
+["Zindagi Ek Safar Hai Suhana","Andaz",1971,"70s"],
+["Chingari Koi Bhadke","Amar Prem",1972,"70s"],
+["Kuch To Log Kahenge","Amar Prem",1972,"70s"],
+["O Mere Dil Ke Chain","Mere Jeevan Saathi",1972,"70s"],
+["Diye Jalte Hain","Namak Haraam",1973,"70s"],
+["Pal Pal Dil Ke Paas","Blackmail",1973,"70s"],
+["Chalte Chalte Mere Yeh Geet","Chalte Chalte",1976,"70s"],
+["Mere Naina Sawan Bhadon","Mehbooba",1976,"70s"],
+["Pag Ghungroo Baandh","Namak Halaal",1982,"80s"],
+["Jaane Kahan Gaye Woh Din","Mera Naam Joker",1970,"70s"],
+["Jis Gali Mein Tera Ghar","Kati Patang",1970,"70s"],
+["Kai Baar Yunhi Dekha Hai","Rajnigandha",1974,"70s"],
+["Main Pal Do Pal Ka Shayar","Kabhi Kabhie",1976,"70s"],
+["Chanchal Sheetal Nirmal Komal","Satyam Shivam Sundaram",1978,"70s"],
+["Sheesha Ho Ya Dil Ho","Aasha",1980,"80s"],
+["Dard-e-Dil","Karz",1980,"80s"],
+["Yamma Yamma","Shaan",1980,"80s"],
+["Dekha Ek Khwab","Silsila",1981,"80s"],
+["Neele Neele Ambar Par","Kalaakaar",1983,"80s"],
+["Jab Hum Jawan Honge","Betaab",1983,"80s"],
+["Lambi Judai","Hero",1983,"80s"],
+["Zihaal-e-Miskin","Ghulami",1985,"80s"],
+["Tumse Milkar Na Jaane Kyun","Pyaar Jhukta Nahin",1985,"80s"],
+["Main Teri Dushman","Nagina",1986,"80s"],
+["Ae Watan Tere Liye","Karma",1986,"80s"],
+["My Name Is Lakhan","Ram Lakhan",1989,"80s"],
+["Bole Chudiyan","Kabhi Khushi Kabhie Gham",2001,"00s"],
+["Suraj Hua Maddham","Kabhi Khushi Kabhie Gham",2001,"00s"],
+["Mitwa","Lagaan",2001,"00s"],
+["Radha Kaise Na Jale","Lagaan",2001,"00s"],
+["Idhar Chala Main Udhar Chala","Koi... Mil Gaya",2003,"00s"],
+["Main Hoon Na","Main Hoon Na",2004,"00s"],
+["Dus Bahane","Dus",2005,"00s"],
+["Dard-e-Disco","Om Shanti Om",2007,"00s"]
+];
+
+/* Full-house metadata: "title|film" -> [music director, singer(s), on screen, film director] */
+var META = {
+"Chaudhvin Ka Chand Ho|Chaudhvin Ka Chand":["Ravi","Mohammed Rafi","Guru Dutt","M. Sadiq",""],
+"Pyar Kiya To Darna Kya|Mughal-e-Azam":["Naushad","Lata Mangeshkar","Madhubala","K. Asif",""],
+"Chalo Ek Baar Phir Se|Gumrah":["Ravi","Mahendra Kapoor","Sunil Dutt","B. R. Chopra",""],
+"Mere Mehboob Tujhe|Mere Mehboob":["Naushad","Mohammed Rafi","Rajendra Kumar","H. S. Rawail",""],
+"Jo Wada Kiya Woh Nibhana Padega|Taj Mahal":["Roshan","Mohammed Rafi and Lata Mangeshkar","Pradeep Kumar","M. Sadiq",""],
+"Taarif Karoon Kya Uski|Kashmir Ki Kali":["O. P. Nayyar","Mohammed Rafi","Shammi Kapoor","Shakti Samanta","Kashmir"],
+"Dost Dost Na Raha|Sangam":["Shankar-Jaikishan","Mukesh","Raj Kapoor","Raj Kapoor",""],
+"Lag Ja Gale|Woh Kaun Thi?":["Madan Mohan","Lata Mangeshkar","Sadhana","Raj Khosla",""],
+"Aaj Phir Jeene Ki Tamanna Hai|Guide":["S. D. Burman","Lata Mangeshkar","Waheeda Rehman","Vijay Anand",""],
+"Jaan Pehchan Ho|Gumnaam":["Shankar-Jaikishan","Mohammed Rafi","Laxmi Chhaya","Raja Nawathe",""],
+"Ae Meri Zohra Jabeen|Waqt":["Ravi","Manna Dey","Balraj Sahni","Yash Chopra",""],
+"Baharon Phool Barsao|Suraj":["Shankar-Jaikishan","Mohammed Rafi","Rajendra Kumar","T. Prakash Rao",""],
+"Aaja Aaja Main Hoon Pyar Tera|Teesri Manzil":["R. D. Burman","Mohammed Rafi and Asha Bhosle","Shammi Kapoor","Vijay Anand",""],
+"Likhe Jo Khat Tujhe|Kanyadaan":["Shankar-Jaikishan","Mohammed Rafi","Shashi Kapoor","Mohan Segal",""],
+"Ek Chatur Naar|Padosan":["R. D. Burman","Kishore Kumar and Manna Dey","Sunil Dutt and Mehmood","Jyoti Swaroop",""],
+"Mere Sapno Ki Rani|Aradhana":["S. D. Burman","Kishore Kumar","Rajesh Khanna","Shakti Samanta","the Darjeeling Himalayan Railway"],
+"Roop Tera Mastana|Aradhana":["S. D. Burman","Kishore Kumar","Rajesh Khanna and Sharmila Tagore","Shakti Samanta",""],
+"Yeh Shaam Mastani|Kati Patang":["R. D. Burman","Kishore Kumar","Rajesh Khanna","Shakti Samanta",""],
+"Piya Tu Ab To Aaja|Caravan":["R. D. Burman","Asha Bhosle","Helen","Nasir Hussain",""],
+"Dum Maro Dum|Hare Rama Hare Krishna":["R. D. Burman","Asha Bhosle","Zeenat Aman","Dev Anand","Kathmandu"],
+"Chalte Chalte|Pakeezah":["Ghulam Mohammed","Lata Mangeshkar","Meena Kumari","Kamal Amrohi",""],
+"Main Shayar To Nahin|Bobby":["Laxmikant-Pyarelal","Shailendra Singh","Rishi Kapoor","Raj Kapoor",""],
+"Chura Liya Hai Tumne|Yaadon Ki Baaraat":["R. D. Burman","Asha Bhosle and Mohammed Rafi","Zeenat Aman","Nasir Hussain",""],
+"Jai Jai Shiv Shankar|Aap Ki Kasam":["R. D. Burman","Kishore Kumar and Lata Mangeshkar","Rajesh Khanna and Mumtaz","J. Om Prakash",""],
+"Tere Bina Zindagi Se|Aandhi":["R. D. Burman","Kishore Kumar and Lata Mangeshkar","Sanjeev Kumar and Suchitra Sen","Gulzar",""],
+"Mehbooba Mehbooba|Sholay":["R. D. Burman","R. D. Burman","Helen and Jalal Agha","Ramesh Sippy","Ramanagara, Karnataka"],
+"Yeh Dosti Hum Nahin Todenge|Sholay":["R. D. Burman","Kishore Kumar and Manna Dey","Amitabh Bachchan and Dharmendra","Ramesh Sippy","Ramanagara, Karnataka"],
+"Kabhi Kabhie Mere Dil Mein|Kabhi Kabhie":["Khayyam","Mukesh","Amitabh Bachchan","Yash Chopra","Kashmir"],
+"My Name Is Anthony Gonsalves|Amar Akbar Anthony":["Laxmikant-Pyarelal","Kishore Kumar","Amitabh Bachchan","Manmohan Desai",""],
+"Parda Hai Parda|Amar Akbar Anthony":["Laxmikant-Pyarelal","Mohammed Rafi","Rishi Kapoor","Manmohan Desai",""],
+"Bachna Ae Haseeno|Hum Kisise Kum Naheen":["R. D. Burman","Kishore Kumar","Rishi Kapoor","Nasir Hussain",""],
+"Khaike Paan Banaras Wala|Don":["Kalyanji-Anandji","Kishore Kumar","Amitabh Bachchan","Chandra Barot",""],
+"O Saathi Re|Muqaddar Ka Sikandar":["Kalyanji-Anandji","Kishore Kumar","Amitabh Bachchan","Prakash Mehra",""],
+"Dafliwale Dafli Baja|Sargam":["Laxmikant-Pyarelal","Mohammed Rafi and Lata Mangeshkar","Rishi Kapoor and Jaya Prada","K. Vishwanath",""],
+"Om Shanti Om|Karz":["Laxmikant-Pyarelal","Kishore Kumar","Rishi Kapoor","Subhash Ghai",""],
+"Aap Jaisa Koi|Qurbani":["Biddu","Nazia Hassan","Zeenat Aman","Feroz Khan",""],
+"Yaad Aa Rahi Hai|Love Story":["R. D. Burman","Amit Kumar and Lata Mangeshkar","Kumar Gaurav","Rahul Rawail",""],
+"Dil Cheez Kya Hai|Umrao Jaan":["Khayyam","Asha Bhosle","Rekha","Muzaffar Ali","Lucknow"],
+"Jimmy Jimmy Aaja|Disco Dancer":["Bappi Lahiri","Parvati Khan","Mithun Chakraborty","Babbar Subhash",""],
+"Ae Zindagi Gale Laga Le|Sadma":["Ilaiyaraaja","Suresh Wadkar","Sridevi","Balu Mahendra",""],
+"Hawa Hawai|Mr. India":["Laxmikant-Pyarelal","Kavita Krishnamurthy","Sridevi","Shekhar Kapur",""],
+"Papa Kehte Hain|Qayamat Se Qayamat Tak":["Anand-Milind","Udit Narayan","Aamir Khan","Mansoor Khan",""],
+"Ek Do Teen|Tezaab":["Laxmikant-Pyarelal","Alka Yagnik","Madhuri Dixit","N. Chandra",""],
+"Dil Deewana|Maine Pyar Kiya":["Raamlaxman","Lata Mangeshkar","Bhagyashree","Sooraj Barjatya",""],
+"Kabootar Ja Ja|Maine Pyar Kiya":["Raamlaxman","S. P. Balasubrahmanyam and Lata Mangeshkar","Salman Khan and Bhagyashree","Sooraj Barjatya",""],
+"Tumse Milke|Parinda":["R. D. Burman","Suresh Wadkar and Asha Bhosle","Anil Kapoor and Madhuri Dixit","Vidhu Vinod Chopra","Mumbai"],
+"Oye Oye|Tridev":["Kalyanji-Anandji","Vijeta Pandit and Amit Kumar","Sonam","Rajiv Rai",""],
+"Pehla Nasha|Jo Jeeta Wohi Sikandar":["Jatin-Lalit","Udit Narayan and Sadhana Sargam","Aamir Khan","Mansoor Khan",""],
+"Jaadu Teri Nazar|Darr":["Shiv-Hari","Udit Narayan","Shah Rukh Khan","Yash Chopra",""],
+"Choli Ke Peeche|Khalnayak":["Laxmikant-Pyarelal","Ila Arun and Alka Yagnik","Madhuri Dixit","Subhash Ghai",""],
+"Didi Tera Devar Deewana|Hum Aapke Hain Koun..!":["Raamlaxman","Lata Mangeshkar and S. P. Balasubrahmanyam","Madhuri Dixit","Sooraj Barjatya",""],
+"Ae Kaash Ke Hum|Kabhi Haan Kabhi Naa":["Jatin-Lalit","Kumar Sanu","Shah Rukh Khan","Kundan Shah","Goa"],
+"Tu Cheez Badi Hai Mast|Mohra":["Viju Shah","Udit Narayan and Kavita Krishnamurthy","Akshay Kumar and Raveena Tandon","Rajiv Rai",""],
+"Tujhe Dekha To Ye Jaana Sanam|Dilwale Dulhania Le Jayenge":["Jatin-Lalit","Kumar Sanu and Lata Mangeshkar","Shah Rukh Khan and Kajol","Aditya Chopra",""],
+"Hai Rama|Rangeela":["A. R. Rahman","Hariharan and Swarnalatha","Urmila Matondkar","Ram Gopal Varma",""],
+"Tanha Tanha|Rangeela":["A. R. Rahman","Asha Bhosle","Urmila Matondkar","Ram Gopal Varma",""],
+"Sandese Aate Hain|Border":["Anu Malik","Sonu Nigam and Roop Kumar Rathod","Sunny Deol","J. P. Dutta",""],
+"Dil To Pagal Hai|Dil To Pagal Hai":["Uttam Singh","Lata Mangeshkar and Udit Narayan","Shah Rukh Khan and Madhuri Dixit","Yash Chopra",""],
+"Chand Taare|Yes Boss":["Jatin-Lalit","Abhijeet","Shah Rukh Khan","Aziz Mirza",""],
+"Chaiyya Chaiyya|Dil Se..":["A. R. Rahman","Sukhwinder Singh and Sapna Awasthi","Shah Rukh Khan and Malaika Arora","Mani Ratnam","the Nilgiri Mountain Railway"],
+"Kuch Kuch Hota Hai|Kuch Kuch Hota Hai":["Jatin-Lalit","Udit Narayan and Alka Yagnik","Shah Rukh Khan and Kajol","Karan Johar",""],
+"Taal Se Taal Mila|Taal":["A. R. Rahman","Alka Yagnik and Udit Narayan","Aishwarya Rai","Subhash Ghai","Himachal Pradesh"],
+"Dola Re Dola|Devdas":["Ismail Darbar","Kavita Krishnamurthy and Shreya Ghoshal","Madhuri Dixit and Aishwarya Rai","Sanjay Leela Bhansali",""],
+"Bhaage Re Mann|Chameli":["Sandesh Shandilya","Sunidhi Chauhan","Kareena Kapoor","Sudhir Mishra",""],
+"Kal Ho Naa Ho|Kal Ho Naa Ho":["Shankar-Ehsaan-Loy","Sonu Nigam","Shah Rukh Khan","Nikkhil Advani","New York"],
+"Dhoom Machale|Dhoom":["Pritam","Sunidhi Chauhan","Esha Deol","Sanjay Gadhvi",""],
+"Kajra Re|Bunty Aur Babli":["Shankar-Ehsaan-Loy","Alisha Chinai, Javed Ali and Shankar Mahadevan","Aishwarya Rai","Shaad Ali",""],
+"Kaisi Paheli Zindagani|Parineeta":["Shantanu Moitra","Sunidhi Chauhan","Rekha","Pradeep Sarkar",""],
+"Bheegi Bheegi|Gangster":["Pritam","James","Emraan Hashmi","Anurag Basu",""],
+"Beedi|Omkara":["Vishal Bhardwaj","Sunidhi Chauhan and Sukhwinder Singh","Bipasha Basu","Vishal Bhardwaj",""],
+"Rang De Basanti|Rang De Basanti":["A. R. Rahman","Daler Mehndi and K. S. Chithra","Aamir Khan","Rakeysh Omprakash Mehra",""],
+"Tere Bina|Guru":["A. R. Rahman","A. R. Rahman and Chinmayi","Abhishek Bachchan and Aishwarya Rai","Mani Ratnam",""],
+"Aaoge Jab Tum|Jab We Met":["Sandesh Shandilya","Ustad Rashid Khan","Shahid Kapoor and Kareena Kapoor","Imtiaz Ali",""],
+"Pappu Can't Dance|Jaane Tu Ya Jaane Na":["A. R. Rahman","Benny Dayal","Imran Khan","Abbas Tyrewala",""],
+"Dhan Te Nan|Kaminey":["Vishal Bhardwaj","Sukhwinder Singh","Shahid Kapoor","Vishal Bhardwaj",""],
+"Masakali|Delhi-6":["A. R. Rahman","Mohit Chauhan","Sonam Kapoor","Rakeysh Omprakash Mehra","Old Delhi"],
+"Ainvayi Ainvayi|Band Baaja Baaraat":["Salim-Sulaiman","Salim Merchant and Sunidhi Chauhan","Ranveer Singh and Anushka Sharma","Maneesh Sharma","Delhi"],
+"Ik Junoon|Zindagi Na Milegi Dobara":["Shankar-Ehsaan-Loy","Vishal Dadlani and Alyssa Mendonsa","Hrithik Roshan, Farhan Akhtar and Abhay Deol","Zoya Akhtar","Bunol, Spain"],
+"Senorita|Zindagi Na Milegi Dobara":["Shankar-Ehsaan-Loy","Farhan Akhtar, Hrithik Roshan and Abhay Deol","Hrithik Roshan, Farhan Akhtar and Abhay Deol","Zoya Akhtar","Spain"],
+"Tum Hi Ho|Aashiqui 2":["Mithoon","Arijit Singh","Aditya Roy Kapur","Mohit Suri",""],
+"Ye Tune Kya Kiya|Once Upon a Time in Mumbai Dobaara!":["Pritam","Javed Bashir","Akshay Kumar","Milan Luthria",""],
+"Badtameez Dil|Yeh Jawaani Hai Deewani":["Pritam","Benny Dayal","Ranbir Kapoor","Ayan Mukerji",""],
+"Deewani Mastani|Bajirao Mastani":["Sanjay Leela Bhansali","Shreya Ghoshal","Deepika Padukone","Sanjay Leela Bhansali",""],
+"Gerua|Dilwale":["Pritam","Arijit Singh and Antara Mitra","Shah Rukh Khan and Kajol","Rohit Shetty","Iceland"],
+"Agar Tum Saath Ho|Tamasha":["A. R. Rahman","Arijit Singh and Alka Yagnik","Ranbir Kapoor and Deepika Padukone","Imtiaz Ali",""],
+"Channa Mereya|Ae Dil Hai Mushkil":["Pritam","Arijit Singh","Ranbir Kapoor","Karan Johar",""],
+"Nashe Si Chadh Gayi|Befikre":["Vishal-Shekhar","Arijit Singh","Ranveer Singh","Aditya Chopra","Paris"],
+"Kar Gayi Chull|Kapoor & Sons":["Badshah","Badshah and Neha Kakkar","Sidharth Malhotra and Alia Bhatt","Shakun Batra",""],
+"Sahiba|Phillauri":["Shashwat Sachdev","Romy and Pawni Pandey","Anushka Sharma","Anshai Lal",""],
+"Dilbaro|Raazi":["Shankar-Ehsaan-Loy","Harshdeep Kaur","Alia Bhatt","Meghna Gulzar",""],
+"Apna Time Aayega|Gully Boy":["Dub Sharma and Divine","Ranveer Singh","Ranveer Singh","Zoya Akhtar","Dharavi, Mumbai"],
+"Bekhayali|Kabir Singh":["Sachet-Parampara","Sachet Tandon","Shahid Kapoor","Sandeep Reddy Vanga",""],
+"Ghungroo|War":["Vishal-Shekhar","Arijit Singh and Shilpa Rao","Hrithik Roshan and Vaani Kapoor","Siddharth Anand",""],
+"Rait Zara Si|Atrangi Re":["A. R. Rahman","Arijit Singh and Shashaa Tirupati","Sara Ali Khan","Aanand L. Rai",""],
+"Kesariya|Brahmastra":["Pritam","Arijit Singh","Ranbir Kapoor and Alia Bhatt","Ayan Mukerji","Varanasi"],
+"Arjan Vailly|Animal":["Bhupinder Babbal","Bhupinder Babbal","Ranbir Kapoor","Sandeep Reddy Vanga",""],
+"Chaleya|Jawan":["Anirudh Ravichander","Arijit Singh and Shilpa Rao","Shah Rukh Khan and Nayanthara","Atlee",""],
+"Jhoome Jo Pathaan|Pathaan":["Vishal-Shekhar","Arijit Singh and Sukriti Kakar","Shah Rukh Khan and Deepika Padukone","Siddharth Anand","Spain"],
+"Tum Kya Mile|Rocky Aur Rani Kii Prem Kahaani":["Pritam","Arijit Singh and Shreya Ghoshal","Ranveer Singh and Alia Bhatt","Karan Johar","Kashmir"],
+"Aaj Ki Raat|Stree 2":["Sachin-Jigar","Madhubanti Bagchi","Tamannaah Bhatia","Amar Kaushik",""],
+
+/* ---- added: 100 more ---- */
+"Dheere Dheere Se|Aashiqui":["Nadeem-Shravan","Kumar Sanu and Anuradha Paudwal","Rahul Roy and Anu Agarwal","Mahesh Bhatt",""],
+"Nazar Ke Samne|Aashiqui":["Nadeem-Shravan","Kumar Sanu and Anuradha Paudwal","Rahul Roy and Anu Agarwal","Mahesh Bhatt",""],
+"Mujhe Neend Na Aaye|Dil":["Anand-Milind","Udit Narayan and Anuradha Paudwal","Aamir Khan and Madhuri Dixit","Indra Kumar",""],
+"Jab Koi Baat Bigad Jaye|Jurm":["Rajesh Roshan","Kumar Sanu and Sadhana Sargam","Vinod Khanna and Meenakshi Seshadri","Mahesh Bhatt",""],
+"Dekha Hai Pehli Baar|Saajan":["Nadeem-Shravan","S. P. Balasubrahmanyam and Alka Yagnik","Salman Khan and Madhuri Dixit","Lawrence D'Souza",""],
+"Bahut Pyar Karte Hain|Saajan":["Nadeem-Shravan","S. P. Balasubrahmanyam","Sanjay Dutt","Lawrence D'Souza",""],
+"Dil Hai Ke Manta Nahin|Dil Hai Ke Manta Nahin":["Nadeem-Shravan","Kumar Sanu and Anuradha Paudwal","Aamir Khan and Pooja Bhatt","Mahesh Bhatt",""],
+"Tumhe Apna Banane Ki Kasam|Sadak":["Nadeem-Shravan","Kumar Sanu and Anuradha Paudwal","Sanjay Dutt and Pooja Bhatt","Mahesh Bhatt",""],
+"Saathiya Tune Kya Kiya|Love":["Anand-Milind","S. P. Balasubrahmanyam","Salman Khan and Revathi","Suresh Krissna",""],
+"Dhak Dhak Karne Laga|Beta":["Anand-Milind","Anuradha Paudwal and Udit Narayan","Madhuri Dixit","Indra Kumar",""],
+"Tu Mujhe Kabool|Khuda Gawah":["Laxmikant-Pyarelal","Mohammed Aziz and Alka Yagnik","Amitabh Bachchan and Sridevi","Mukul Anand",""],
+"Aisi Deewangi|Deewana":["Nadeem-Shravan","Vinod Rathod and Alka Yagnik","Shah Rukh Khan and Divya Bharti","Raj Kanwar",""],
+"Ae Mere Humsafar|Baazigar":["Anu Malik","Vinod Rathod and Alka Yagnik","Shah Rukh Khan and Shilpa Shetty","Abbas-Mustan",""],
+"Tu Mere Saamne|Darr":["Shiv-Hari","Lata Mangeshkar and Udit Narayan","Sunny Deol and Juhi Chawla","Yash Chopra",""],
+"Ghunghat Ki Aad Se|Hum Hain Rahi Pyar Ke":["Nadeem-Shravan","Kumar Sanu and Alka Yagnik","Aamir Khan and Juhi Chawla","Mahesh Bhatt",""],
+"Nayak Nahi Khalnayak|Khalnayak":["Laxmikant-Pyarelal","Vinod Rathod","Sanjay Dutt","Subhash Ghai",""],
+"Ek Ladki Ko Dekha|1942: A Love Story":["R. D. Burman","Kumar Sanu","Anil Kapoor","Vidhu Vinod Chopra",""],
+"Kuch Na Kaho|1942: A Love Story":["R. D. Burman","Kumar Sanu","Anil Kapoor and Manisha Koirala","Vidhu Vinod Chopra",""],
+"Tip Tip Barsa Paani|Mohra":["Viju Shah","Alka Yagnik and Udit Narayan","Raveena Tandon and Akshay Kumar","Rajiv Rai",""],
+"Pehla Pehla Pyar Hai|Hum Aapke Hain Koun..!":["Raamlaxman","S. P. Balasubrahmanyam and Lata Mangeshkar","Salman Khan and Madhuri Dixit","Sooraj Barjatya",""],
+"Mujhse Juda Hokar|Hum Aapke Hain Koun..!":["Raamlaxman","S. P. Balasubrahmanyam and Lata Mangeshkar","Salman Khan and Madhuri Dixit","Sooraj Barjatya",""],
+"Chura Ke Dil Mera|Main Khiladi Tu Anari":["Anu Malik","Kumar Sanu and Alka Yagnik","Akshay Kumar and Shilpa Shetty","Sameer Malkan",""],
+"Ole Ole|Yeh Dillagi":["Dilip Sen-Sameer Sen","Abhijeet","Saif Ali Khan","Naresh Malhotra",""],
+"Jeeta Tha Jiske Liye|Dilwale":["Nadeem-Shravan","Kumar Sanu and Alka Yagnik","Ajay Devgn","Harry Baweja",""],
+"Rangeela Re|Rangeela":["A. R. Rahman","Asha Bhosle","Urmila Matondkar","Ram Gopal Varma",""],
+"Mehndi Laga Ke Rakhna|Dilwale Dulhania Le Jayenge":["Jatin-Lalit","Lata Mangeshkar and Udit Narayan","Shah Rukh Khan and Kajol","Aditya Chopra",""],
+"Ruk Ja O Dil Deewane|Dilwale Dulhania Le Jayenge":["Jatin-Lalit","Udit Narayan","Shah Rukh Khan","Aditya Chopra",""],
+"Jaati Hoon Main|Karan Arjun":["Rajesh Roshan","Kumar Sanu and Alka Yagnik","Shah Rukh Khan and Kajol","Rakesh Roshan",""],
+"Husn Hai Suhana|Coolie No. 1":["Anand-Milind","Abhijeet and Chandana Dixit","Govinda and Karisma Kapoor","David Dhawan",""],
+"Pardesi Pardesi|Raja Hindustani":["Nadeem-Shravan","Udit Narayan and Alka Yagnik","Aamir Khan and Karisma Kapoor","Dharmesh Darshan",""],
+"Aaye Ho Meri Zindagi Mein|Raja Hindustani":["Nadeem-Shravan","Alka Yagnik","Aamir Khan and Karisma Kapoor","Dharmesh Darshan",""],
+"Yaara O Yaara|Jeet":["Nadeem-Shravan","Kumar Sanu and Alka Yagnik","Sunny Deol and Karisma Kapoor","Raj Kanwar",""],
+"Jhanjhariya|Krishna":["Rajesh Roshan","Kumar Sanu and Alka Yagnik","Suniel Shetty and Karisma Kapoor","Deepak Shivdasani",""],
+"Ghar Se Nikalte Hi|Papa Kehte Hain":["Rajesh Roshan","Udit Narayan","Jugal Hansraj","Mahesh Bhatt",""],
+"Yeh Dil Deewana|Pardes":["Nadeem-Shravan","Sonu Nigam","Shah Rukh Khan","Subhash Ghai",""],
+"I Love My India|Pardes":["Nadeem-Shravan","Hariharan, Kavita Krishnamurthy and Shankar Mahadevan","Shah Rukh Khan","Subhash Ghai",""],
+"Neend Churai Meri|Ishq":["Anu Malik","Kumar Sanu and Alka Yagnik","Aamir Khan and Juhi Chawla","Indra Kumar",""],
+"Duniya Haseeno Ka Mela|Gupt":["Viju Shah","Udit Narayan","Bobby Deol","Rajiv Rai",""],
+"Main Koi Aisa Geet Gaoon|Yes Boss":["Jatin-Lalit","Abhijeet and Alka Yagnik","Shah Rukh Khan and Juhi Chawla","Aziz Mirza",""],
+"Are Re Are|Dil To Pagal Hai":["Uttam Singh","Udit Narayan and Lata Mangeshkar","Shah Rukh Khan and Madhuri Dixit","Yash Chopra",""],
+"Koi Mil Gaya|Kuch Kuch Hota Hai":["Jatin-Lalit","Udit Narayan, Alka Yagnik and Kavita Krishnamurthy","Shah Rukh Khan, Kajol and Rani Mukerji","Karan Johar",""],
+"Ladki Badi Anjani Hai|Kuch Kuch Hota Hai":["Jatin-Lalit","Kumar Sanu and Alka Yagnik","Shah Rukh Khan and Kajol","Karan Johar",""],
+"Pyaar To Hona Hi Tha|Pyaar To Hona Hi Tha":["Jatin-Lalit","Kumar Sanu and Alka Yagnik","Ajay Devgn and Kajol","Anees Bazmee",""],
+"Sapne Mein Milti Hai|Satya":["Vishal Bhardwaj","Suresh Wadkar and Vinod Rathod","Urmila Matondkar","Ram Gopal Varma",""],
+"Chamma Chamma|China Gate":["Anu Malik","Alka Yagnik","Urmila Matondkar","Rajkumar Santoshi",""],
+"Nimbooda|Hum Dil De Chuke Sanam":["Ismail Darbar","Kavita Krishnamurthy","Aishwarya Rai","Sanjay Leela Bhansali",""],
+"Tadap Tadap|Hum Dil De Chuke Sanam":["Ismail Darbar","KK","Salman Khan","Sanjay Leela Bhansali",""],
+"Ishq Bina|Taal":["A. R. Rahman","Sonu Nigam and Anuradha Sriram","Aishwarya Rai and Akshaye Khanna","Subhash Ghai",""],
+"Hoshwalon Ko Khabar Kya|Sarfarosh":["Jatin-Lalit","Jagjit Singh","Naseeruddin Shah","John Matthew Matthan",""],
+"Chaha Hai Tujhko|Mann":["Sanjeev-Darshan","Udit Narayan and Anuradha Paudwal","Aamir Khan and Manisha Koirala","Indra Kumar",""],
+"Chahe Koi Mujhe Junglee Kahe|Junglee":["Shankar-Jaikishan","Mohammed Rafi","Shammi Kapoor","Subodh Mukherjee",""],
+"Ehsan Tera Hoga Mujh Par|Junglee":["Shankar-Jaikishan","Mohammed Rafi","Shammi Kapoor","Subodh Mukherjee",""],
+"Teri Pyari Pyari Surat Ko|Sasural":["Shankar-Jaikishan","Mohammed Rafi","Rajendra Kumar","T. Prakash Rao",""],
+"Husnwale Tera Jawab Nahin|Gharana":["Ravi","Mohammed Rafi","Rajendra Kumar","Raj Rishi",""],
+"Ae Gulbadan|Professor":["Shankar-Jaikishan","Mohammed Rafi","Shammi Kapoor","Lekh Tandon",""],
+"Baar Baar Dekho|China Town":["Ravi","Mohammed Rafi","Shammi Kapoor","Shakti Samanta",""],
+"Yeh Mera Prem Patra|Sangam":["Shankar-Jaikishan","Mohammed Rafi","Rajendra Kumar","Raj Kapoor",""],
+"Chahunga Main Tujhe|Dosti":["Laxmikant-Pyarelal","Mohammed Rafi","Sushil Kumar","Satyen Bose",""],
+"Yeh Chand Sa Roshan Chehra|Kashmir Ki Kali":["O. P. Nayyar","Mohammed Rafi","Shammi Kapoor","Shakti Samanta","Dal Lake, Srinagar"],
+"Pukarta Chala Hoon Main|Mere Sanam":["O. P. Nayyar","Mohammed Rafi","Biswajit","Amarjeet",""],
+"Ae Nargis-e-Mastana|Arzoo":["Shankar-Jaikishan","Mohammed Rafi","Rajendra Kumar","Ramanand Sagar",""],
+"Mere Dushman|Aaye Din Bahar Ke":["Laxmikant-Pyarelal","Mohammed Rafi","Dharmendra","Raghunath Jhalani",""],
+"Dil Ke Jharokhe Mein|Brahmachari":["Shankar-Jaikishan","Mohammed Rafi","Shammi Kapoor","Bhappi Sonie",""],
+"Teri Aankhon Ke Siva|Chirag":["Madan Mohan","Mohammed Rafi","Sunil Dutt","Raj Khosla",""],
+"Yeh Duniya Yeh Mehfil|Heer Raanjha":["Madan Mohan","Mohammed Rafi","Raaj Kumar","Chetan Anand",""],
+"Zindagi Ka Safar|Safar":["Kalyanji-Anandji","Kishore Kumar","Rajesh Khanna","Asit Sen",""],
+"Zindagi Ek Safar Hai Suhana|Andaz":["Shankar-Jaikishan","Kishore Kumar","Rajesh Khanna","Ramesh Sippy",""],
+"Chingari Koi Bhadke|Amar Prem":["R. D. Burman","Kishore Kumar","Rajesh Khanna","Shakti Samanta",""],
+"Kuch To Log Kahenge|Amar Prem":["R. D. Burman","Kishore Kumar","Rajesh Khanna","Shakti Samanta",""],
+"O Mere Dil Ke Chain|Mere Jeevan Saathi":["R. D. Burman","Kishore Kumar","Rajesh Khanna","Adurthi Subba Rao",""],
+"Diye Jalte Hain|Namak Haraam":["R. D. Burman","Kishore Kumar","Rajesh Khanna","Hrishikesh Mukherjee",""],
+"Pal Pal Dil Ke Paas|Blackmail":["Kalyanji-Anandji","Kishore Kumar","Dharmendra","Vijay Anand",""],
+"Chalte Chalte Mere Yeh Geet|Chalte Chalte":["Bappi Lahiri","Kishore Kumar","Vishal Anand","Sundar Dar",""],
+"Mere Naina Sawan Bhadon|Mehbooba":["R. D. Burman","Kishore Kumar","Rajesh Khanna","Shakti Samanta",""],
+"Pag Ghungroo Baandh|Namak Halaal":["Bappi Lahiri","Kishore Kumar","Amitabh Bachchan","Prakash Mehra",""],
+"Jaane Kahan Gaye Woh Din|Mera Naam Joker":["Shankar-Jaikishan","Mukesh","Raj Kapoor","Raj Kapoor",""],
+"Jis Gali Mein Tera Ghar|Kati Patang":["R. D. Burman","Mukesh","Rajesh Khanna","Shakti Samanta",""],
+"Kai Baar Yunhi Dekha Hai|Rajnigandha":["Salil Chowdhury","Mukesh","Amol Palekar","Basu Chatterjee",""],
+"Main Pal Do Pal Ka Shayar|Kabhi Kabhie":["Khayyam","Mukesh","Amitabh Bachchan","Yash Chopra",""],
+"Chanchal Sheetal Nirmal Komal|Satyam Shivam Sundaram":["Laxmikant-Pyarelal","Mukesh","Shashi Kapoor","Raj Kapoor",""],
+"Sheesha Ho Ya Dil Ho|Aasha":["Laxmikant-Pyarelal","Lata Mangeshkar","Reena Roy","J. Om Prakash",""],
+"Dard-e-Dil|Karz":["Laxmikant-Pyarelal","Mohammed Rafi","Rishi Kapoor","Subhash Ghai",""],
+"Yamma Yamma|Shaan":["R. D. Burman","Mohammed Rafi and R. D. Burman","Amitabh Bachchan","Ramesh Sippy",""],
+"Dekha Ek Khwab|Silsila":["Shiv-Hari","Kishore Kumar and Lata Mangeshkar","Amitabh Bachchan and Rekha","Yash Chopra",""],
+"Neele Neele Ambar Par|Kalaakaar":["Kalyanji-Anandji","Kishore Kumar","Kunal Goswami","Sudesh Issar",""],
+"Jab Hum Jawan Honge|Betaab":["R. D. Burman","Shabbir Kumar and Lata Mangeshkar","Sunny Deol and Amrita Singh","Rahul Rawail",""],
+"Lambi Judai|Hero":["Laxmikant-Pyarelal","Reshma","Meenakshi Seshadri","Subhash Ghai",""],
+"Zihaal-e-Miskin|Ghulami":["Laxmikant-Pyarelal","Lata Mangeshkar and Shabbir Kumar","Mithun Chakraborty and Anita Raj","J. P. Dutta",""],
+"Tumse Milkar Na Jaane Kyun|Pyaar Jhukta Nahin":["Laxmikant-Pyarelal","Shabbir Kumar and Anuradha Paudwal","Mithun Chakraborty and Padmini Kolhapure","Vijay Sadanah",""],
+"Main Teri Dushman|Nagina":["Laxmikant-Pyarelal","Lata Mangeshkar","Sridevi","Harmesh Malhotra",""],
+"Ae Watan Tere Liye|Karma":["Laxmikant-Pyarelal","Mohammed Aziz and Kavita Krishnamurthy","Dilip Kumar and Jackie Shroff","Subhash Ghai",""],
+"My Name Is Lakhan|Ram Lakhan":["Laxmikant-Pyarelal","Mohammed Aziz, Nitin Mukesh and Alisha Chinai","Anil Kapoor","Subhash Ghai",""],
+"Bole Chudiyan|Kabhi Khushi Kabhie Gham":["Jatin-Lalit","Alka Yagnik, Udit Narayan, Sonu Nigam and Kavita Krishnamurthy","Hrithik Roshan and Kareena Kapoor","Karan Johar",""],
+"Suraj Hua Maddham|Kabhi Khushi Kabhie Gham":["Jatin-Lalit","Sonu Nigam and Alka Yagnik","Shah Rukh Khan and Kajol","Karan Johar","Egypt"],
+"Mitwa|Lagaan":["A. R. Rahman","Udit Narayan, Sukhwinder Singh and Srinivas","Aamir Khan","Ashutosh Gowariker",""],
+"Radha Kaise Na Jale|Lagaan":["A. R. Rahman","Asha Bhosle and Udit Narayan","Aamir Khan and Gracy Singh","Ashutosh Gowariker",""],
+"Idhar Chala Main Udhar Chala|Koi... Mil Gaya":["Rajesh Roshan","Udit Narayan","Hrithik Roshan","Rakesh Roshan",""],
+"Main Hoon Na|Main Hoon Na":["Anu Malik","Sonu Nigam and Shreya Ghoshal","Shah Rukh Khan and Sushmita Sen","Farah Khan",""],
+"Dus Bahane|Dus":["Vishal-Shekhar","KK and Shaan","Abhishek Bachchan and Zayed Khan","Anubhav Sinha",""],
+"Dard-e-Disco|Om Shanti Om":["Vishal-Shekhar","Sukhwinder Singh","Shah Rukh Khan","Farah Khan",""]
+};
+
+var FIELDS = [
+  [0,"Who composed the music for this song?"],
+  [1,"Who sang it?"],
+  [2,"Who appears on screen in this song?"],
+  [3,"Who directed the film?"],
+  [4,"Where was this song shot?"]
+];
+
+var ERAS=[["all","Everything"],["60s","1960s"],["70s","1970s"],["80s","1980s"],["90s","1990s"],["00s","2000s"],["10s","2010s"],["20s","2020s"]];
+var TYPES=[["film","Name the film","One question a track"],["house","Full house","One clip, four questions off it"]];
+var MODES=[
+  ["hook","The hook","10s from the mukhda"],
+  ["prelude","The prelude","First 10s, music only"],
+  ["antara","The antara","10s from the middle verse"]
+];
+var CLIP_LEN={hook:10,prelude:10,antara:10};
+var VERDICTS=[[1.00,"Golden Ear","big"],[0.90,"Blockbuster","big"],[0.80,"Super Hit","hit"],[0.70,"Hit","hit"],[0.60,"Semi-Hit","hit"],[0.50,"Average",""],[0.30,"Below Average",""],[0,"Flop",""]];
+var KEYS=["A","B","C","D"];
+var TRACKS_FILM=10, TRACKS_HOUSE=5, SUBQ=4, DEFAULT_HOOK=42, DEFAULT_ANTARA=100;
+
+var PRESET = {"Chaudhvin Ka Chand Ho|Chaudhvin Ka Chand":{"id":"uEgnjhIK9sc","start":"62","mid":"147"},"Pyar Kiya To Darna Kya|Mughal-e-Azam":{"id":"6ubiToMa12Q","start":"70","mid":"198"},"Chalo Ek Baar Phir Se|Gumrah":{"id":"vzBNIcv0tcM","start":"59","mid":"139"},"Mere Mehboob Tujhe|Mere Mehboob":{"id":"kSqQxcw864I","start":"61","mid":"144"},"Jo Wada Kiya Woh Nibhana Padega|Taj Mahal":{"id":"MqJQS5YA98A","start":"42","mid":"98"},"Dost Dost Na Raha|Sangam":{"id":"F2TAUqfb4hY","start":"70","mid":"188"},"Lag Ja Gale|Woh Kaun Thi?":{"id":"pGatQANVKZU","start":"57","mid":"135"},"Taarif Karoon Kya Uski|Kashmir Ki Kali":{"id":"LWuDXxkmp7w","start":"70","mid":"170"},"Aaj Phir Jeene Ki Tamanna Hai|Guide":{"id":"vCFqswNWa8o","start":"70","mid":"202"},"Jaan Pehchan Ho|Gumnaam":{"id":"LWEjm6hgQ78","start":"70","mid":"172"},"Ae Meri Zohra Jabeen|Waqt":{"id":"CdIyJrYuv0Q","start":"40","mid":"95"},"Aaja Aaja Main Hoon Pyar Tera|Teesri Manzil":{"id":"5nCgJhmSLWM","start":"70","mid":"218"},"Baharon Phool Barsao|Suraj":{"id":"JFGvFUqhRmA","start":"59","mid":"140"},"Ek Chatur Naar|Padosan":{"id":"Spy2kMTYQ2o","start":"70","mid":"206"},"Likhe Jo Khat Tujhe|Kanyadaan":{"id":"Y2DJztDzHUI","start":"70","mid":"220"},"Mere Sapno Ki Rani|Aradhana":{"id":"SwvUIcAdit0","start":"58","mid":"138"},"Roop Tera Mastana|Aradhana":{"id":"TgMqJQ_6ToI","start":"53","mid":"125"},"Yeh Shaam Mastani|Kati Patang":{"id":"-sTS4XozNnY","start":"59","mid":"140"},"Dum Maro Dum|Hare Rama Hare Krishna":{"id":"GUn3P5QyLRY","start":"36","mid":"85"},"Piya Tu Ab To Aaja|Caravan":{"id":"yULawzPhBEI","start":"70","mid":"180"},"Chalte Chalte|Pakeezah":{"id":"vcEEQ-i7Lcs","start":"70","mid":"188"},"Chura Liya Hai Tumne|Yaadon Ki Baaraat":{"id":"VpbaUMRC0sQ","start":"65","mid":"153"},"Main Shayar To Nahin|Bobby":{"id":"pDAI7vfjHGo","start":"70","mid":"181"},"Jai Jai Shiv Shankar|Aap Ki Kasam":{"id":"Q8L15M_4j80","start":"70","mid":"168"},"Mehbooba Mehbooba|Sholay":{"id":"TJtNJFSmyc0","start":"49","mid":"116"},"Tere Bina Zindagi Se|Aandhi":{"id":"-xcna3K80tA","start":"70","mid":"185"},"Yeh Dosti Hum Nahin Todenge|Sholay":{"id":"qfCt1UZAXMQ","start":"70","mid":"200"},"Kabhi Kabhie Mere Dil Mein|Kabhi Kabhie":{"id":"87DchBGxqV8","start":"66","mid":"156"},"Bachna Ae Haseeno|Hum Kisise Kum Naheen":{"id":"zgcW44Id114","start":"70","mid":"212"},"My Name Is Anthony Gonsalves|Amar Akbar Anthony":{"id":"wlxfIIgKZho","start":"70","mid":"175"},"Parda Hai Parda|Amar Akbar Anthony":{"id":"5KCA0QhL-Bw","start":"70","mid":"220"},"Khaike Paan Banaras Wala|Don":{"id":"aEqoUHDCris","start":"53","mid":"126"},"O Saathi Re|Muqaddar Ka Sikandar":{"id":"ozk-LEKq2Vc","start":"61","mid":"144"},"Dafliwale Dafli Baja|Sargam":{"id":"2s9lq9rLwp8","start":"63","mid":"150"},"Aap Jaisa Koi|Qurbani":{"id":"hFuvEW_rKyI","start":"46","mid":"109"},"Om Shanti Om|Karz":{"id":"I_iIY81069o","start":"70","mid":"168"},"Dil Cheez Kya Hai|Umrao Jaan":{"id":"eFcs3p1moMA","start":"70","mid":"202"},"Yaad Aa Rahi Hai|Love Story":{"id":"oYOaMwxlGCM","start":"53","mid":"126"},"Jimmy Jimmy Aaja|Disco Dancer":{"id":"fRSLPx0HSvw","start":"41","mid":"97"},"Ae Zindagi Gale Laga Le|Sadma":{"id":"H9DhlmMAXpY","start":"65","mid":"154"},"Hawa Hawai|Mr. India":{"id":"IgKdXLfxgQQ","start":"70","mid":"218"},"Ek Do Teen|Tezaab":{"id":"YhzPDORt7YI","start":"70","mid":"183"},"Papa Kehte Hain|Qayamat Se Qayamat Tak":{"id":"ngBEVUKnhgY","start":"70","mid":"184"},"Dil Deewana|Maine Pyar Kiya":{"id":"D7B8Uv2Pd3w","start":"70","mid":"172"},"Kabootar Ja Ja|Maine Pyar Kiya":{"id":"Y7Nsvl0wqj4","start":"70","mid":"220"},"Oye Oye|Tridev":{"id":"gVfu9k2E5zo","start":"70","mid":"192"},"Tumse Milke|Parinda":{"id":"hkqVdyFb2mg","start":"53","mid":"125"},"Pehla Nasha|Jo Jeeta Wohi Sikandar":{"id":"Ki41AKu0iHc","start":"68","mid":"160"},"Choli Ke Peeche|Khalnayak":{"id":"3OXiqmUhB70","start":"70","mid":"168"},"Jaadu Teri Nazar|Darr":{"id":"n_oP9Onj0r0","start":"35","mid":"82"},"Ae Kaash Ke Hum|Kabhi Haan Kabhi Naa":{"id":"veGFYwcXpIo","start":"67","mid":"159"},"Didi Tera Devar Deewana|Hum Aapke Hain Koun..!":{"id":"ZqcDGvCM_w0","start":"70","mid":"220"},"Tu Cheez Badi Hai Mast|Mohra":{"id":"DHWVkvhQB3U","start":"70","mid":"181"},"Hai Rama|Rangeela":{"id":"tX8N9CvXLMQ","start":"49","mid":"116"},"Tanha Tanha|Rangeela":{"id":"W1GNGlaFKYw","start":"70","mid":"183"},"Tujhe Dekha To Ye Jaana Sanam|Dilwale Dulhania Le Jayenge":{"id":"r7NVIwO8_pI","start":"70","mid":"172"},"Chand Taare|Yes Boss":{"id":"UMqVqW_171Y","start":"64","mid":"151"},"Dil To Pagal Hai|Dil To Pagal Hai":{"id":"lZ2PhyBF3GQ","start":"70","mid":"180"},"Sandese Aate Hain|Border":{"id":"NZBjH70KKJY","start":"70","mid":"220"},"Chaiyya Chaiyya|Dil Se..":{"id":"K-pX4qwtAxA","start":"70","mid":"212"},"Kuch Kuch Hota Hai|Kuch Kuch Hota Hai":{"id":"bKZTnnFU9HA","start":"68","mid":"161"},"Taal Se Taal Mila|Taal":{"id":"8YqerfkvzyA","start":"66","mid":"155"},"Dola Re Dola|Devdas":{"id":"B4HbUt58eFU","start":"70","mid":"208"},"Bhaage Re Mann|Chameli":{"id":"pkXUXEeMzak","start":"70","mid":"168"},"Kal Ho Naa Ho|Kal Ho Naa Ho":{"id":"g0eO74UmRBs","start":"63","mid":"150"},"Dhoom Machale|Dhoom":{"id":"2uUmHTgT65I","start":"66","mid":"157"},"Kajra Re|Bunty Aur Babli":{"id":"4dsFQFCvVGU","start":"70","mid":"220"},"Kaisi Paheli Zindagani|Parineeta":{"id":"-6Y8hMyEoV8","start":"61","mid":"145"},"Beedi|Omkara":{"id":"XLJCtZK0x5M","start":"70","mid":"189"},"Bheegi Bheegi|Gangster":{"id":"sBN1wG3oPNc","start":"64","mid":"152"},"Rang De Basanti|Rang De Basanti":{"id":"Azhtn4ptHQI","start":"70","mid":"178"},"Aaoge Jab Tum|Jab We Met":{"id":"mQBCrVsMlkk","start":"62","mid":"148"},"Tere Bina|Guru":{"id":"9JDSGhhiOwI","start":"64","mid":"150"},"Pappu Can't Dance|Jaane Tu Ya Jaane Na":{"id":"YAlMJvvlOig","start":"56","mid":"132"},"Dhan Te Nan|Kaminey":{"id":"wScHPZSJH4o","start":"49","mid":"116"},"Masakali|Delhi-6":{"id":"SS3lIQdKP-A","start":"52","mid":"124"},"Ainvayi Ainvayi|Band Baaja Baaraat":{"id":"uvf0bsywl4A","start":"62","mid":"147"},"Ik Junoon|Zindagi Na Milegi Dobara":{"id":"5PbWtDGOL8A","start":"46","mid":"108"},"Senorita|Zindagi Na Milegi Dobara":{"id":"yDv0WSgXJVg","start":"51","mid":"121"},"Badtameez Dil|Yeh Jawaani Hai Deewani":{"id":"N0uDmkTV08Y","start":"56","mid":"133"},"Tum Hi Ho|Aashiqui 2":{"id":"81qmmlsIE3k","start":"66","mid":"156"},"Ye Tune Kya Kiya|Once Upon a Time in Mumbai Dobaara!":{"id":"ZBRHiXYMxYI","start":"69","mid":"164"},"Agar Tum Saath Ho|Tamasha":{"id":"ZBiaUvvFAFk","start":"70","mid":"188"},"Deewani Mastani|Bajirao Mastani":{"id":"1d4_q1iVBzM","start":"70","mid":"168"},"Gerua|Dilwale":{"id":"NMegJueUzUk","start":"64","mid":"150"},"Channa Mereya|Ae Dil Hai Mushkil":{"id":"dxcXdtZh_QA","start":"41","mid":"97"},"Kar Gayi Chull|Kapoor & Sons":{"id":"UN4xUNnV1DY","start":"38","mid":"89"},"Nashe Si Chadh Gayi|Befikre":{"id":"8rbEAhsHQFw","start":"52","mid":"123"},"Sahiba|Phillauri":{"id":"3U4nYq9eD_g","start":"45","mid":"107"},"Dilbaro|Raazi":{"id":"mIURqzmGx-k","start":"70","mid":"168"},"Apna Time Aayega|Gully Boy":{"id":"LcXV7mpIEE0","start":"35","mid":"82"},"Bekhayali|Kabir Singh":{"id":"VOLKJJvfAbg","start":"70","mid":"184"},"Ghungroo|War":{"id":"caySD0OJJvk","start":"66","mid":"156"},"Rait Zara Si|Atrangi Re":{"id":"aOliIfyH6vI","start":"67","mid":"159"},"Kesariya|Brahmastra":{"id":"BddP6PYo2gs","start":"38","mid":"90"},"Arjan Vailly|Animal":{"id":"VVBziwNCHq8","start":"46","mid":"108"},"Chaleya|Jawan":{"id":"Ah6dEARljtE","start":"41","mid":"97"},"Jhoome Jo Pathaan|Pathaan":{"id":"dzKSxDEAMDY","start":"46","mid":"109"},"Tum Kya Mile|Rocky Aur Rani Kii Prem Kahaani":{"id":"hacByYwJ_a4","start":"70","mid":"175"},"Aaj Ki Raat|Stree 2":{"id":"hxMNYkLN7tI","start":"63","mid":"149"},"Dheere Dheere Se|Aashiqui":{"id":"pKsD2GiQhOo","start":"68","mid":"160"},"Nazar Ke Samne|Aashiqui":{"id":"A4_KJ8t-dbo","start":"70","mid":"174"},"Mujhe Neend Na Aaye|Dil":{"id":"qjLPZsfA9Os","start":"70","mid":"186"},"Jab Koi Baat Bigad Jaye|Jurm":{"id":"EhOQvAe6bfM","start":"70","mid":"220"},"Dekha Hai Pehli Baar|Saajan":{"id":"6ITANAYfvQ0","start":"70","mid":"176"},"Bahut Pyar Karte Hain|Saajan":{"id":"mwvZM7KMcHM","start":"40","mid":"96"},"Dil Hai Ke Manta Nahin|Dil Hai Ke Manta Nahin":{"id":"T4Gynle0iEI","start":"60","mid":"142"},"Tumhe Apna Banane Ki Kasam|Sadak":{"id":"sMzI3I8Sh7M","start":"70","mid":"215"},"Saathiya Tune Kya Kiya|Love":{"id":"9J_isuHe8bw","start":"69","mid":"164"},"Dhak Dhak Karne Laga|Beta":{"id":"AELvXURBfgw","start":"70","mid":"167"},"Tu Mujhe Kabool|Khuda Gawah":{"id":"V665zTwe42k","start":"70","mid":"220"},"Aisi Deewangi|Deewana":{"id":"8JgARgTG3EY","start":"70","mid":"212"},"Ae Mere Humsafar|Baazigar":{"id":"UCsW7nea7sI","start":"70","mid":"209"},"Tu Mere Saamne|Darr":{"id":"Oj484P4OXD8","start":"70","mid":"191"},"Ghunghat Ki Aad Se|Hum Hain Rahi Pyar Ke":{"id":"0cUwFNGkLb8","start":"70","mid":"174"},"Nayak Nahi Khalnayak|Khalnayak":{"id":"Jjibd7HZmNk","start":"70","mid":"220"},"Ek Ladki Ko Dekha|1942: A Love Story":{"id":"H5sheEWfsOQ","start":"60","mid":"142"},"Kuch Na Kaho|1942: A Love Story":{"id":"wqXCw9T9Wu0","start":"70","mid":"200"},"Tip Tip Barsa Paani|Mohra":{"id":"HyKuXycQXkg","start":"70","mid":"177"},"Pehla Pehla Pyar Hai|Hum Aapke Hain Koun..!":{"id":"gTd23cjFsyk","start":"58","mid":"137"},"Mujhse Juda Hokar|Hum Aapke Hain Koun..!":{"id":"yLpa8f2xK-k","start":"70","mid":"177"},"Chura Ke Dil Mera|Main Khiladi Tu Anari":{"id":"Yqj1_V90KJo","start":"70","mid":"220"},"Ole Ole|Yeh Dillagi":{"id":"hcCvSmjHwGY","start":"55","mid":"130"},"Jeeta Tha Jiske Liye|Dilwale":{"id":"CTuvMubzXpU","start":"70","mid":"220"},"Rangeela Re|Rangeela":{"id":"zGaTGeFmd8U","start":"70","mid":"191"},"Mehndi Laga Ke Rakhna|Dilwale Dulhania Le Jayenge":{"id":"-bNwqXvMuB8","start":"62","mid":"146"},"Ruk Ja O Dil Deewane|Dilwale Dulhania Le Jayenge":{"id":"jBpRItrod-Q","start":"52","mid":"123"},"Jaati Hoon Main|Karan Arjun":{"id":"nKKVCaPbS3M","start":"70","mid":"209"},"Husn Hai Suhana|Coolie No. 1":{"id":"svZPpCAxTQM","start":"50","mid":"117"},"Pardesi Pardesi|Raja Hindustani":{"id":"p1BqT2YBJgo","start":"70","mid":"220"},"Aaye Ho Meri Zindagi Mein|Raja Hindustani":{"id":"IB4x2-1HqEM","start":"70","mid":"189"},"Yaara O Yaara|Jeet":{"id":"ATtjOnJ2Uus","start":"52","mid":"123"},"Jhanjhariya|Krishna":{"id":"6C34aCdjJtM","start":"59","mid":"139"},"Ghar Se Nikalte Hi|Papa Kehte Hain":{"id":"6xOxgVhM818","start":"70","mid":"220"},"Yeh Dil Deewana|Pardes":{"id":"T4wr-y_bqB8","start":"70","mid":"203"},"I Love My India|Pardes":{"id":"X-SgCgPa1pA","start":"39","mid":"93"},"Neend Churai Meri|Ishq":{"id":"-sc_vAAPwlQ","start":"70","mid":"181"},"Duniya Haseeno Ka Mela|Gupt":{"id":"RiUMVPpk0Fo","start":"70","mid":"190"},"Main Koi Aisa Geet Gaoon|Yes Boss":{"id":"vzlXfZlH5dk","start":"70","mid":"173"},"Are Re Are|Dil To Pagal Hai":{"id":"o31C53fu_so","start":"70","mid":"177"},"Koi Mil Gaya|Kuch Kuch Hota Hai":{"id":"gmXlGQAg400","start":"70","mid":"220"},"Ladki Badi Anjani Hai|Kuch Kuch Hota Hai":{"id":"oJcE_QPFAng","start":"70","mid":"187"},"Pyaar To Hona Hi Tha|Pyaar To Hona Hi Tha":{"id":"6dVxqXwNuTc","start":"70","mid":"176"},"Sapne Mein Milti Hai|Satya":{"id":"QeItWvGFoqQ","start":"70","mid":"166"},"Chamma Chamma|China Gate":{"id":"aMcBxxAARBM","start":"70","mid":"180"},"Nimbooda|Hum Dil De Chuke Sanam":{"id":"tcBK_zWgXpw","start":"70","mid":"199"},"Tadap Tadap|Hum Dil De Chuke Sanam":{"id":"KwiDJclWo44","start":"70","mid":"179"},"Ishq Bina|Taal":{"id":"zSCevtX7ud0","start":"70","mid":"206"},"Hoshwalon Ko Khabar Kya|Sarfarosh":{"id":"vum0wT9hjO4","start":"69","mid":"163"},"Chaha Hai Tujhko|Mann":{"id":"k2GtZBGt7ZI","start":"60","mid":"142"},"Chahe Koi Mujhe Junglee Kahe|Junglee":{"id":"Dy-3O9ITxi8","start":"62","mid":"146"},"Ehsan Tera Hoga Mujh Par|Junglee":{"id":"mJIXAmVtfPQ","start":"46","mid":"108"},"Teri Pyari Pyari Surat Ko|Sasural":{"id":"dl8KylTVfn0","start":"67","mid":"159"},"Husnwale Tera Jawab Nahin|Gharana":{"id":"cg9CIc-qq4g","start":"60","mid":"141"},"Ae Gulbadan|Professor":{"id":"eEuGdxGcghA","start":"68","mid":"160"},"Baar Baar Dekho|China Town":{"id":"9uqnLU0i1sA","start":"67","mid":"158"},"Yeh Mera Prem Patra|Sangam":{"id":"ySk3uNBHg7k","start":"66","mid":"155"},"Chahunga Main Tujhe|Dosti":{"id":"qnqwYQSqOIM","start":"58","mid":"138"},"Yeh Chand Sa Roshan Chehra|Kashmir Ki Kali":{"id":"PgypC_Nt334","start":"62","mid":"146"},"Pukarta Chala Hoon Main|Mere Sanam":{"id":"gLKBwutnPwA","start":"51","mid":"120"},"Ae Nargis-e-Mastana|Arzoo":{"id":"34FtZ6X_nzw","start":"37","mid":"87"},"Mere Dushman|Aaye Din Bahar Ke":{"id":"XRg4SbFMwmA","start":"67","mid":"158"},"Dil Ke Jharokhe Mein|Brahmachari":{"id":"zxtp-DuwuGE","start":"70","mid":"202"},"Teri Aankhon Ke Siva|Chirag":{"id":"vLn1JqCLoCg","start":"61","mid":"144"},"Yeh Duniya Yeh Mehfil|Heer Raanjha":{"id":"q5i-qZlUR_Y","start":"70","mid":"220"},"Zindagi Ka Safar|Safar":{"id":"vLpRfaRiDnk","start":"59","mid":"139"},"Zindagi Ek Safar Hai Suhana|Andaz":{"id":"TbId7Ic_3og","start":"58","mid":"137"},"Chingari Koi Bhadke|Amar Prem":{"id":"VeC9L7XS4og","start":"70","mid":"176"},"Kuch To Log Kahenge|Amar Prem":{"id":"X6q7BVZXOUU","start":"62","mid":"148"},"O Mere Dil Ke Chain|Mere Jeevan Saathi":{"id":"-Px0efU00uQ","start":"59","mid":"139"},"Diye Jalte Hain|Namak Haraam":{"id":"VUUaor-Dnz0","start":"50","mid":"119"},"Pal Pal Dil Ke Paas|Blackmail":{"id":"SfGPbUT2je8","start":"70","mid":"167"},"Chalte Chalte Mere Yeh Geet|Chalte Chalte":{"id":"Oe1FfiSvemE","start":"64","mid":"151"},"Mere Naina Sawan Bhadon|Mehbooba":{"id":"_4Ccxj_A4UU","start":"70","mid":"178"},"Pag Ghungroo Baandh|Namak Halaal":{"id":"YTfL4RB1pj4","start":"70","mid":"220"},"Jaane Kahan Gaye Woh Din|Mera Naam Joker":{"id":"bC_Gy9L-15E","start":"70","mid":"168"},"Jis Gali Mein Tera Ghar|Kati Patang":{"id":"vjqqmcEsXZ0","start":"62","mid":"146"},"Kai Baar Yunhi Dekha Hai|Rajnigandha":{"id":"RRaJqkSz_os","start":"44","mid":"104"},"Main Pal Do Pal Ka Shayar|Kabhi Kabhie":{"id":"kxT-5glSScc","start":"55","mid":"129"},"Chanchal Sheetal Nirmal Komal|Satyam Shivam Sundaram":{"id":"MCVn7bf_FTk","start":"70","mid":"190"},"Sheesha Ho Ya Dil Ho|Aasha":{"id":"0lDamxYohxo","start":"48","mid":"113"},"Dard-e-Dil|Karz":{"id":"uMWRl5c1brI","start":"70","mid":"220"},"Yamma Yamma|Shaan":{"id":"YeCzyMgNJXs","start":"70","mid":"173"},"Dekha Ek Khwab|Silsila":{"id":"7dO_MS9tZ5E","start":"59","mid":"139"},"Neele Neele Ambar Par|Kalaakaar":{"id":"X5mCIL6HtJk","start":"55","mid":"130"},"Jab Hum Jawan Honge|Betaab":{"id":"iihDX0bN0qY","start":"70","mid":"220"},"Lambi Judai|Hero":{"id":"8BvM1BEzDS8","start":"57","mid":"135"},"Zihaal-e-Miskin|Ghulami":{"id":"tGg0W27GTWY","start":"70","mid":"210"},"Tumse Milkar Na Jaane Kyun|Pyaar Jhukta Nahin":{"id":"Uq4r60tgbQo","start":"70","mid":"181"},"Main Teri Dushman|Nagina":{"id":"BdlwG8_jHLo","start":"70","mid":"220"},"Ae Watan Tere Liye|Karma":{"id":"HRzeixpJQ3Q","start":"70","mid":"183"},"My Name Is Lakhan|Ram Lakhan":{"id":"nHQz9s52OJk","start":"70","mid":"211"},"Bole Chudiyan|Kabhi Khushi Kabhie Gham":{"id":"IBvg3WeqP1U","start":"70","mid":"210"},"Suraj Hua Maddham|Kabhi Khushi Kabhie Gham":{"id":"Ze0R1XYa92k","start":"70","mid":"220"},"Mitwa|Lagaan":{"id":"ru-OonEvTss","start":"70","mid":"214"},"Radha Kaise Na Jale|Lagaan":{"id":"qNnvL0ztJhA","start":"70","mid":"174"},"Idhar Chala Main Udhar Chala|Koi... Mil Gaya":{"id":"iQPg7ht5aHU","start":"70","mid":"177"},"Main Hoon Na|Main Hoon Na":{"id":"g6K-ldk6p_w","start":"56","mid":"132"},"Dus Bahane|Dus":{"id":"OgpRminfnRA","start":"44","mid":"103"},"Dard-e-Disco|Om Shanti Om":{"id":"GBVbEaXp060","start":"55","mid":"129"}};
+var $=function(id){return document.getElementById(id);};
+var clipTimer=null, meterTimer=null;
+var cfg=load();
+var S={era:"all",mode:"hook",type:"film",queue:[],i:0,sub:0,subQs:[],
+       score:0,correct:0,asked:0,firstTry:0,plays:0,locked:false};
+
+function safe(fn,fb){try{return fn();}catch(e){return fb;}}
+function load(){
+  /* PRESET ships with the page so the round plays with no setup; anything the
+     viewer tunes in Track setup is kept in their browser and wins over it. */
+  var saved = safe(function(){return JSON.parse(localStorage.getItem("interval.audio")||"{}");},{})||{};
+  var merged = {};
+  Object.keys(PRESET).forEach(function(k){ merged[k] = {id:PRESET[k].id, start:PRESET[k].start, mid:PRESET[k].mid}; });
+  Object.keys(saved).forEach(function(k){
+    var s = saved[k] || {};
+    merged[k] = merged[k] || {};
+    if (s.id !== undefined) merged[k].id = s.id;
+    if (s.start !== undefined) merged[k].start = s.start;
+    if (s.mid !== undefined) merged[k].mid = s.mid;
+  });
+  return merged;
+}
+function save(){safe(function(){localStorage.setItem("interval.audio",JSON.stringify(cfg));});}
+function key(s){return s[0]+"|"+s[1];}
+function parseId(v){
+  v=(v||"").trim();
+  if(!v)return "";
+  if(/^[A-Za-z0-9_-]{11}$/.test(v))return v;
+  var m=v.match(/[?&]v=([A-Za-z0-9_-]{11})/)||v.match(/youtu\.be\/([A-Za-z0-9_-]{11})/)
+       ||v.match(/\/embed\/([A-Za-z0-9_-]{11})/)||v.match(/\/shorts\/([A-Za-z0-9_-]{11})/);
+  return m?m[1]:"";
+}
+function ready(s){var c=cfg[key(s)];return (c&&c.id)?c:null;}
+function readySongs(){return SONGS.filter(ready);}
+function houseSongs(){return SONGS.filter(function(s){return ready(s)&&META[key(s)];});}
+function poolFor(type,era){
+  var base=(type==="house")?houseSongs():readySongs();
+  return (era==="all")?base:base.filter(function(s){return s[3]===era;});
+}
+function shuffle(a){var r=a.slice();for(var i=r.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=r[i];r[i]=r[j];r[j]=t;}return r;}
+function show(w){
+  ["Start","Play","End","Setup"].forEach(function(n){$("scr"+n).hidden=(w!==n);});
+  $("btnHomeTop").hidden=(w==="Start");
+}
+
+/* Audio plays through a plain YouTube embed. The JS player API would give
+   unMute() and setVolume(), but it needs a script load and a postMessage
+   handshake that does not complete on a page opened from disk — that is what
+   produced both "player has not loaded" and "could not reach YouTube". An embed
+   with start/end parameters needs neither.
+   Two things matter for the sound. The frame must be on screen and painted:
+   a browser cuts the audio of a frame it treats as invisible, which is why the
+   old off-screen player ran silent. And a clip that starts by itself may still
+   be muted by the browser, so tapMode below hands the start back to a real tap
+   inside the player, which no browser mutes. */
+var clipTimer=null, meterTimer=null;
+/* Default ON. Chrome blocks a clip that starts with sound by itself, so the tap
+   is the reliable path; autoplay is the option, not the other way round. */
+var tapMode = safe(function(){ return localStorage.getItem("interval.tap") !== "0"; }, true);
+
+function setTapMode(on){
+  tapMode = on;
+  safe(function(){ localStorage.setItem("interval.tap", on?"1":"0"); });
+  var b=$("btnNoSound");
+  if(b) b.textContent = on ? "Try autoplay" : "Tap to play";
+  var sp=document.querySelector(".speaker");
+  if(sp) sp.classList.toggle("tappable", !!on);
+}
+
+function frame(){
+  var box=$("yt"), f=box.querySelector("iframe");
+  if(!f){
+    f=document.createElement("iframe");
+    f.allow="autoplay; encrypted-media";
+    f.setAttribute("frameborder","0");
+    box.appendChild(f);
+  }
+  return f;
+}
+
+function clipSrc(id,start,dur,auto){
+  return "https://www.youtube.com/embed/"+id+
+    "?playsinline=1&controls=0&rel=0&modestbranding=1&disablekb=1&fs=0"+
+    "&autoplay="+(auto?1:0)+"&start="+start+"&end="+(start+dur);
+}
+
+setTapMode(tapMode);
+
+/* ---------- start ---------- */
+function paintPicks(){
+  var tb=$("types");tb.innerHTML="";
+  TYPES.forEach(function(t){
+    var b=document.createElement("button");
+    b.className="pick";b.type="button";
+    b.setAttribute("aria-pressed",String(t[0]===S.type));
+    b.innerHTML="<span></span><small></small>";
+    b.firstChild.textContent=t[1];
+    b.lastChild.textContent=t[2]+" · "+poolFor(t[0],"all").length+" ready";
+    b.disabled=poolFor(t[0],"all").length<4;
+    b.addEventListener("click",function(){S.type=t[0];if(S.type==="house")S.era="all";paintStart();});
+    tb.appendChild(b);
+  });
+
+  var mb=$("modes");mb.innerHTML="";
+  MODES.forEach(function(m){
+    var b=document.createElement("button");
+    b.className="pick";b.type="button";
+    b.setAttribute("aria-pressed",String(m[0]===S.mode));
+    b.innerHTML="<span></span><small></small>";
+    b.firstChild.textContent=m[1];
+    b.lastChild.textContent=m[2];
+    b.addEventListener("click",function(){S.mode=m[0];paintPicks();});
+    mb.appendChild(b);
+  });
+
+  $("eraWrap").hidden=(S.type==="house");
+  var eb=$("eras");eb.innerHTML="";
+  ERAS.forEach(function(e){
+    var n=poolFor(S.type,e[0]).length;
+    var b=document.createElement("button");
+    b.className="pick";b.type="button";
+    b.setAttribute("aria-pressed",String(e[0]===S.era));
+    b.textContent=e[1]+" ("+n+")";
+    b.disabled=n<4;
+    b.addEventListener("click",function(){S.era=e[0];paintPicks();});
+    eb.appendChild(b);
+  });
+
+  var mLabel=MODES.filter(function(m){return m[0]===S.mode;})[0][1].toLowerCase();
+  var tLabel=(S.type==="house")?"Full house":"Name the film";
+  $("mastsub").textContent=tLabel+" · "+mLabel;
+}
+
+function paintStart(){
+  show("Start");
+  var n=readySongs().length;
+  $("railLbl").textContent="Ready";
+  $("railBig").textContent=String(n);
+  $("railTop").textContent="Listen";
+  $("railBot").textContent="Admit one";
+  var box=$("readyBox");
+  if(n<4){
+    box.innerHTML='<div class="warn"><b>'+n+' of '+SONGS.length+' tracks are set up.</b> '+
+      'Open Track setup and paste a YouTube link beside at least four songs to begin.</div>';
+    $("btnStart").disabled=true;
+  }else{
+    box.innerHTML='<p class="sub">'+n+' of '+SONGS.length+' tracks ready · all carry full credits</p>';
+    $("btnStart").disabled=false;
+  }
+  if(S.type==="house"&&houseSongs().length<4)S.type="film";
+  paintPicks();
+}
+
+/* ---------- build a round ---------- */
+function begin(){
+  var pool=poolFor(S.type,S.era);
+  if(pool.length<4){paintStart();return;}
+  var want=(S.type==="house")?TRACKS_HOUSE:TRACKS_FILM;
+  S.queue=shuffle(pool).slice(0,Math.min(want,pool.length));
+  S.i=0;S.score=0;S.correct=0;S.asked=0;S.firstTry=0;
+  $("railTop").textContent="Now playing";
+  $("railLbl").textContent="Track";
+  show("Play");
+  openTrack();
+}
+
+function filmDecoys(song){
+  var seen={},out=[];
+  shuffle(SONGS.filter(function(s){return s[3]===song[3]&&s[1]!==song[1];}))
+    .forEach(function(s){if(!seen[s[1]]){seen[s[1]]=1;out.push(s[1]);}});
+  shuffle(SONGS).forEach(function(s){
+    if(out.length<3&&!seen[s[1]]&&s[1]!==song[1]){seen[s[1]]=1;out.push(s[1]);}
+  });
+  return out.slice(0,3);
+}
+
+function fieldDecoys(song,idx){
+  var right=META[key(song)][idx], seen={},out=[];
+  seen[right]=1;
+  shuffle(Object.keys(META)).forEach(function(k){
+    var v=META[k][idx];
+    if(out.length<3&&v&&!seen[v]){seen[v]=1;out.push(v);}
+  });
+  return out;
+}
+
+/* A song may not carry every field — location is filled only where it is
+   reliably known — so ask only about the fields this song actually has. */
+function askableFields(song){
+  var m=META[key(song)];
+  if(!m)return [];
+  return FIELDS.filter(function(f){
+    return m[f[0]] && fieldDecoys(song,f[0]).length===3;
+  });
+}
+
+function buildSubQs(song){
+  if(S.type==="film"){
+    return [{q:"Which film is this song from?",right:song[1],opts:shuffle(filmDecoys(song).concat([song[1]]))}];
+  }
+  var qs=[{q:"Which film is this song from?",right:song[1],opts:shuffle(filmDecoys(song).concat([song[1]]))}];
+  shuffle(askableFields(song)).slice(0,SUBQ-1).forEach(function(f){
+    var right=META[key(song)][f[0]];
+    qs.push({q:f[1],right:right,opts:shuffle(fieldDecoys(song,f[0]).concat([right]))});
+  });
+  return qs;
+}
+
+function openTrack(){
+  var song=S.queue[S.i];
+  S.plays=0;S.sub=0;S.locked=false;
+  S.subQs=buildSubQs(song);
+  $("btnPlay").disabled=false;
+  $("btnPlay").textContent="Play clip";
+  $("btnReplay").disabled=true;
+  $("btnReplay").textContent="Replay (1 left)";
+  $("spkH").textContent="Ready";
+  $("spkP").textContent="Tap play to hear the clip";
+  $("cone").className="cone";
+  $("meter").style.width="0%";
+  $("btnSkip").hidden=false;   /* always available, in case a track stays silent */
+  $("railBig").textContent=String(S.i+1).padStart(2,"0");
+  askSub();
+}
+
+function askSub(){
+  var q=S.subQs[S.sub];
+  S.locked=false;
+  $("reveal").hidden=true;
+  $("progA").innerHTML="Track <b>"+(S.i+1)+"</b> / <b>"+S.queue.length+"</b>";
+  $("progB").innerHTML=(S.type==="house")
+    ? "Question <b>"+(S.sub+1)+"</b> / <b>"+S.subQs.length+"</b>" : "";
+  $("score").textContent=String(S.score);
+  $("qtext").textContent=q.q;
+  var box=$("opts");box.innerHTML="";
+  q.opts.forEach(function(v,pos){
+    var b=document.createElement("button");
+    b.className="opt";b.type="button";
+    b.disabled=(S.sub===0&&S.plays===0);
+    b.innerHTML='<span class="key"></span><span class="t"></span>';
+    b.firstChild.textContent=KEYS[pos];
+    b.lastChild.textContent=v;
+    b.dataset.pos=String(pos);
+    b.addEventListener("click",function(){answer(b,v);});
+    box.appendChild(b);
+  });
+}
+
+/* ---------- clip ---------- */
+function clipFail(msg){
+  stopClip();
+  $("cone").className="cone";
+  $("spkH").textContent="No audio";
+  $("spkP").textContent=msg;
+  enableOpts();
+}
+
+function skipTrack(){
+  stopClip();
+  S.locked=true;
+  $("reveal").hidden=true;
+  S.i++;
+  if(S.i>=S.queue.length) finish();
+  else openTrack();
+}
+function enableOpts(){
+  Array.prototype.forEach.call($("opts").children,function(b){if(!S.locked)b.disabled=false;});
+}
+function stopClip(){
+  if(clipTimer){clearTimeout(clipTimer);clipTimer=null;}
+  if(meterTimer){clearInterval(meterTimer);meterTimer=null;}
+  var box=$("yt"), f=box&&box.querySelector("iframe");
+  if(f) f.src="about:blank";   /* emptying the frame is what stops the sound */
+}
+function startSecond(c){
+  if(S.mode==="prelude")return 0;
+  var raw=(S.mode==="antara")?c.mid:c.start;
+  var n=parseInt(raw,10);
+  if(isNaN(n)||n<0)return (S.mode==="antara")?DEFAULT_ANTARA:DEFAULT_HOOK;
+  return n;
+}
+function playClip(){
+  var song=S.queue[S.i], c=ready(song);
+  if(!c){clipFail("This track has no link saved.");return;}
+  var dur=CLIP_LEN[S.mode]||10;
+  var start=startSecond(c);
+
+  S.plays++;
+  $("btnPlay").disabled=true;
+  $("btnReplay").disabled=(S.plays>=2);
+  $("btnReplay").textContent=S.plays>=2?"No replays left":"Replay (1 left)";
+  $("cone").className="cone live";
+  $("spkH").textContent="Playing";
+  $("spkP").textContent=(S.mode==="prelude")?"Ten seconds of the opening music"
+    :(S.mode==="antara")?("Ten seconds from the antara, at "+start+"s")
+    :("Ten seconds from "+start+"s");
+
+  if(tapMode){
+    frame().src = clipSrc(c.id,start,dur,false);
+    $("ytmask").classList.add("pass");
+    $("cone").className="cone";
+    $("spkH").textContent="\u25B6  Tap here";
+    $("spkP").textContent="Tap anywhere on this green panel \u2014 ten seconds, then it stops itself.";
+    $("meter").style.width="0%";
+    setTimeout(enableOpts,1200);
+    return;
+  }
+  $("ytmask").classList.remove("pass");
+  frame().src = clipSrc(c.id,start,dur,true);
+
+  var t0=Date.now();
+  $("meter").style.width="0%";
+  if(meterTimer)clearInterval(meterTimer);
+  meterTimer=setInterval(function(){
+    var pct=Math.min(100,(Date.now()-t0)/(dur*1000)*100);
+    $("meter").style.width=pct+"%";
+    if(pct>=100){clearInterval(meterTimer);meterTimer=null;}
+  },60);
+
+  if(clipTimer)clearTimeout(clipTimer);
+  clipTimer=setTimeout(function(){
+    stopClip();
+    $("cone").className="cone";
+    $("spkH").textContent="Your call";
+    $("spkP").textContent=S.plays>=2?"That was the last listen":"One replay available";
+    enableOpts();
+  },dur*1000+350);
+}
+
+/* ---------- answer ---------- */
+function answer(btn,chosen){
+  if(S.locked)return;
+  S.locked=true;stopClip();
+  var song=S.queue[S.i], q=S.subQs[S.sub];
+  var right=(chosen===q.right);
+  S.asked++;
+  var gained=0;
+  if(right){
+    gained=(S.sub===0&&S.plays<=1)?150:100;
+    S.score+=gained;S.correct++;
+    if(S.sub===0&&S.plays<=1)S.firstTry++;
+  }
+  Array.prototype.forEach.call($("opts").children,function(b){
+    b.disabled=true;
+    var t=b.lastChild.textContent;
+    if(t===q.right)b.classList.add("right");
+    else if(b===btn)b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  var v=$("vline");
+  v.textContent=right?("Correct · +"+gained):"Not quite";
+  v.className="vline "+(right?"ok":"no");
+
+  var f=$("fact");f.innerHTML="";
+  var strong=document.createElement("b");strong.textContent=song[0];
+  f.appendChild(strong);
+  f.appendChild(document.createTextNode(" — "+song[1]+", "+song[2]));
+  if(S.type==="house"&&S.sub===S.subQs.length-1){
+    var m=META[key(song)];
+    var line="Music "+m[0]+" · sung by "+m[1]+" · on screen "+m[2]+" · directed by "+m[3];
+    if(m[4])line+=" · shot in "+m[4];
+    f.appendChild(document.createElement("br"));
+    f.appendChild(document.createTextNode(line));
+  }
+
+  $("score").textContent=String(S.score);
+  $("btnPlay").disabled=true;
+  $("btnReplay").disabled=true;
+  $("reveal").hidden=false;
+  var lastSub=(S.sub+1>=S.subQs.length);
+  var lastTrack=(S.i+1>=S.queue.length);
+  $("btnNext").textContent=(lastSub&&lastTrack)?"See the verdict":(lastSub?"Next track":"Next question");
+  $("btnNext").focus();
+}
+
+function next(){
+  if(S.sub+1<S.subQs.length){S.sub++;askSub();return;}
+  S.i++;
+  if(S.i>=S.queue.length)finish();
+  else openTrack();
+}
+
+function finish(){
+  stopClip();
+  var pct=S.asked?S.correct/S.asked:0;
+  var v=VERDICTS.find(function(r){return pct>=r[0];})||VERDICTS[VERDICTS.length-1];
+  var st=$("stamp");st.textContent=v[1];st.className="stamp"+(v[2]?" "+v[2]:"");
+  $("tCorrect").textContent=S.correct+"/"+S.asked;
+  $("tScore").textContent=String(S.score);
+  $("tFirst").textContent=String(S.firstTry);
+  $("railLbl").textContent="Final";
+  $("railBig").textContent=String(S.correct);
+  $("railTop").textContent="The end";
+  show("End");
+}
+
+function goHome(){stopClip();S.locked=true;paintStart();}
+
+/* ---------- setup ---------- */
+function paintSetup(){
+  show("Setup");
+  var n=readySongs().length;
+  $("setupNote").innerHTML="<b>"+n+" of "+SONGS.length+" tracks ready.</b> "+
+    "Every track is already set up and checked for playback, so this panel is only for tuning. " +
+    "<b>Hook</b> is where the mukhda starts and <b>antara</b> where the middle verse starts — " +
+    "adjust either if a clip lands in the wrong place.";
+  $("railLbl").textContent="Ready";
+  $("railBig").textContent=String(n);
+  var box=$("rows");box.innerHTML="";
+  SONGS.forEach(function(s){
+    var k=key(s), c=cfg[k]||{};
+    var row=document.createElement("div");row.className="row";
+
+    var nm=document.createElement("div");nm.className="nm";
+    var b=document.createElement("b");b.textContent=s[0];
+    var sp=document.createElement("span");sp.textContent=s[1]+" · "+s[2];
+    nm.appendChild(b);nm.appendChild(sp);
+
+    var url=document.createElement("input");
+    url.type="text";url.className="url";url.placeholder="YouTube link or id";
+    url.value=c.id||"";url.setAttribute("aria-label","Link for "+s[0]);
+    if(c.id)url.classList.add("ok");
+
+    var hk=document.createElement("input");
+    hk.type="number";hk.min="0";hk.step="1";hk.placeholder=String(DEFAULT_HOOK);
+    hk.value=(c.start!==undefined&&c.start!=="")?c.start:"";
+    hk.setAttribute("aria-label","Hook start second for "+s[0]);
+
+    var md=document.createElement("input");
+    md.type="number";md.min="0";md.step="1";md.placeholder=String(DEFAULT_ANTARA);
+    md.value=(c.mid!==undefined&&c.mid!=="")?c.mid:"";
+    md.setAttribute("aria-label","Antara start second for "+s[0]);
+
+    var dot=document.createElement("span");dot.className="dot"+(c.id?" on":"");
+
+    url.addEventListener("input",function(){
+      var id=parseId(url.value);
+      if(id){cfg[k]=cfg[k]||{};cfg[k].id=id;url.classList.add("ok");dot.classList.add("on");}
+      else{if(cfg[k])delete cfg[k].id;url.classList.remove("ok");dot.classList.remove("on");}
+      save();
+      $("railBig").textContent=String(readySongs().length);
+    });
+    hk.addEventListener("input",function(){cfg[k]=cfg[k]||{};cfg[k].start=hk.value;save();});
+    md.addEventListener("input",function(){cfg[k]=cfg[k]||{};cfg[k].mid=md.value;save();});
+
+    row.appendChild(nm);row.appendChild(url);row.appendChild(hk);row.appendChild(md);row.appendChild(dot);
+    box.appendChild(row);
+  });
+}
+
+function showIO(label,text,canApply){
+  $("ioBox").hidden=false;
+  $("ioLbl").textContent=label;
+  $("io").value=text;
+  $("btnApply").hidden=!canApply;
+}
+
+/* ---------- wiring ---------- */
+$("btnStart").addEventListener("click",begin);
+$("btnSetup").addEventListener("click",paintSetup);
+$("btnBack").addEventListener("click",paintStart);
+$("btnHomeTop").addEventListener("click",goHome);
+$("btnPlay").addEventListener("click",playClip);
+$("btnReplay").addEventListener("click",playClip);
+$("btnNoSound").addEventListener("click",function(){
+  setTapMode(!tapMode);
+  stopClip();
+  S.plays=Math.max(0,S.plays-1);
+  playClip();
+});
+$("btnSkip").addEventListener("click",skipTrack);
+$("btnNext").addEventListener("click",next);
+$("btnAgain").addEventListener("click",begin);
+$("btnHome").addEventListener("click",goHome);
+$("btnExport").addEventListener("click",function(){
+  showIO("Copy this to keep your links",JSON.stringify(cfg,null,1),false);
+});
+$("btnImport").addEventListener("click",function(){
+  showIO("Paste a saved JSON block, then Apply","",true);
+  $("io").focus();
+});
+$("btnApply").addEventListener("click",function(){
+  var ok=safe(function(){
+    var o=JSON.parse($("io").value);
+    if(o&&typeof o==="object"){cfg=o;save();return true;}
+    return false;
+  },false);
+  if(ok){$("ioBox").hidden=true;paintSetup();}
+  else{$("ioLbl").textContent="That is not valid JSON — check for a missing brace";}
+});
+
+document.addEventListener("keydown",function(e){
+  if(!$("scrPlay").hidden){
+    if(!S.locked){
+      var k=KEYS.indexOf(e.key.toUpperCase());
+      var n=parseInt(e.key,10);
+      var pos=k>-1?k:(n>=1&&n<=4?n-1:-1);
+      if(pos>-1){var b=$("opts").children[pos];if(b&&!b.disabled){e.preventDefault();b.click();}}
+      if(e.key==="p"||e.key==="P"){if(!$("btnPlay").disabled){e.preventDefault();playClip();}}
+    }else if(e.key==="Enter"){e.preventDefault();next();}
+  }
+});
+
+paintStart();
+})();
+</script>
+</body>
+</html>
