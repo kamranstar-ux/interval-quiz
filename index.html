@@ -204,7 +204,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-stub);font-size:11.5px;
       <!-- START -->
       <section id="scrStart">
         <div style="display:flex;flex-direction:column;gap:15px">
-          <p class="lede">Ten seconds of a song, then questions off it. All 200 tracks are loaded and checked. Pick a level — Easy is the superhits, Difficult is everything outside the greatest-hits album — then choose how much you want to hear. The hook is generous; the prelude and the antara are not.</p>
+          <p class="lede">Ten seconds of a song or fifteen of a scene, then questions off it. All 200 tracks are loaded and checked. Pick a level — Easy is the superhits, Difficult is everything outside the greatest-hits album — then choose how much you want to hear. The hook is generous; the prelude and the antara are not.</p>
           <div id="readyBox"></div>
           <div>
             <div class="secthead" style="margin-bottom:8px">Level</div>
@@ -846,7 +846,7 @@ var LEVELS=[["all","All"],["e","Easy"],["m","Medium"],["d","Difficult"]];
 function levelOf(s){return SONG_LEVEL[key(s)]||"m";}
 
 var ERAS=[["all","Everything"],["60s","1960s"],["70s","1970s"],["80s","1980s"],["90s","1990s"],["00s","2000s"],["10s","2010s"],["20s","2020s"]];
-var TYPES=[["film","Name the song or film","The hook asks the film, the rest ask the song"],["house","Full house","One clip, four questions off it"],["scene","Scene ka Scene","A famous scene \u2014 name the film"]];
+var TYPES=[["all","All","Songs and scenes, shuffled together"],["film","Name the song or film","The hook asks the film, the rest ask the song"],["house","Full house","One clip, four questions off it"],["scene","Scene ka Scene","A famous scene \u2014 name the film"]];
 var MODES=[
   ["hook","The hook","10s from the mukhda \u2014 name the film"],
   ["prelude","The prelude","First 10s, music only \u2014 name the song"],
@@ -862,7 +862,7 @@ var PRESET = {"Chaudhvin Ka Chand Ho|Chaudhvin Ka Chand":{"id":"uEgnjhIK9sc","st
 var $=function(id){return document.getElementById(id);};
 var clipTimer=null, meterTimer=null;
 var cfg=load();
-var S={lvl:"all",era:"all",mode:"hook",type:"film",queue:[],i:0,sub:0,subQs:[],
+var S={lvl:"all",era:"all",mode:"hook",type:"all",queue:[],i:0,sub:0,subQs:[],
        score:0,correct:0,asked:0,firstTry:0,plays:0,locked:false};
 
 function safe(fn,fb){try{return fn();}catch(e){return fb;}}
@@ -899,8 +899,13 @@ function readySongs(){return SONGS.filter(ready);}
 function houseSongs(){return SONGS.filter(function(s){return ready(s)&&META[key(s)];});}
 function poolFor(type,era,lvl){
   if(lvl===undefined)lvl=S.lvl;
-  if(type==="scene"){
-    return (lvl==="all")?SCENES.slice():SCENES.filter(function(s){return s[5]===lvl;});
+  if(type==="scene"||type==="all"){
+    var sc=(lvl==="all")?SCENES.slice():SCENES.filter(function(s){return s[5]===lvl;});
+    if(type==="scene")return sc;
+    /* songs and scenes in one pool; era is a song-only idea, so it sits this out */
+    var sg=readySongs();
+    if(lvl!=="all")sg=sg.filter(function(s){return levelOf(s)===lvl;});
+    return sg.concat(sc);
   }
   var base=(type==="house")?houseSongs():readySongs();
   if(lvl!=="all")base=base.filter(function(s){return levelOf(s)===lvl;});
@@ -1013,8 +1018,8 @@ function paintPicks(){
     eb.appendChild(b);
   });
 
-  var mLabel=(S.type==="scene")?"fifteen seconds":MODES.filter(function(m){return m[0]===S.mode;})[0][1].toLowerCase();
-  var tLabel=(S.type==="scene")?"Scene ka Scene":(S.type==="house")?"Full house":(S.mode==="hook"?"Name the film":"Name the song");
+  var mLabel=(S.type==="scene")?"fifteen seconds":(S.type==="all")?"mixed":MODES.filter(function(m){return m[0]===S.mode;})[0][1].toLowerCase();
+  var tLabel=(S.type==="all")?"Songs and scenes":(S.type==="scene")?"Scene ka Scene":(S.type==="house")?"Full house":(S.mode==="hook"?"Name the film":"Name the song");
   $("mastsub").textContent=tLabel+" · "+mLabel;
 }
 
@@ -1111,7 +1116,7 @@ function buildSubQs(song){
   if(isScene(song)){
     return [{q:"Which film is this scene from?",right:song[1],opts:shuffle(song[2].slice())}];
   }
-  if(S.type==="film"){
+  if(S.type!=="house"){
     return [primaryQ(song)];
   }
   var qs=[primaryQ(song)];
