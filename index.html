@@ -200,8 +200,12 @@ textarea{width:100%;min-height:110px;font-family:var(--f-stub);font-size:11.5px;
       <!-- START -->
       <section id="scrStart">
         <div style="display:flex;flex-direction:column;gap:15px">
-          <p class="lede">Ten seconds of a song, then questions off it. All 200 tracks are loaded and checked — pick how much you want to hear and start. The hook is generous; the prelude and the antara are not.</p>
+          <p class="lede">Ten seconds of a song, then questions off it. All 200 tracks are loaded and checked. Pick a level — Easy is the superhits, Difficult is everything outside the greatest-hits album — then choose how much you want to hear. The hook is generous; the prelude and the antara are not.</p>
           <div id="readyBox"></div>
+          <div>
+            <div class="secthead" style="margin-bottom:8px">Level</div>
+            <div class="btnrow" id="levels"></div>
+          </div>
           <div>
             <div class="secthead" style="margin-bottom:8px">Round</div>
             <div class="btnrow" id="types"></div>
@@ -723,6 +727,12 @@ var FIELDS = [
   [4,"Where was this song shot?"]
 ];
 
+/* Difficulty is how famous the song is, not how old it is: E = superhit that
+   everyone knows, M = a hit or a standard, D = everything else. */
+var SONG_LEVEL = {"Chaudhvin Ka Chand Ho|Chaudhvin Ka Chand":"e","Pyar Kiya To Darna Kya|Mughal-e-Azam":"e","Chalo Ek Baar Phir Se|Gumrah":"m","Mere Mehboob Tujhe|Mere Mehboob":"m","Jo Wada Kiya Woh Nibhana Padega|Taj Mahal":"m","Taarif Karoon Kya Uski|Kashmir Ki Kali":"e","Dost Dost Na Raha|Sangam":"m","Lag Ja Gale|Woh Kaun Thi?":"e","Aaj Phir Jeene Ki Tamanna Hai|Guide":"m","Jaan Pehchan Ho|Gumnaam":"m","Ae Meri Zohra Jabeen|Waqt":"e","Baharon Phool Barsao|Suraj":"m","Aaja Aaja Main Hoon Pyar Tera|Teesri Manzil":"m","Likhe Jo Khat Tujhe|Kanyadaan":"m","Ek Chatur Naar|Padosan":"e","Mere Sapno Ki Rani|Aradhana":"e","Roop Tera Mastana|Aradhana":"e","Yeh Shaam Mastani|Kati Patang":"m","Piya Tu Ab To Aaja|Caravan":"m","Dum Maro Dum|Hare Rama Hare Krishna":"e","Chalte Chalte|Pakeezah":"m","Main Shayar To Nahin|Bobby":"m","Chura Liya Hai Tumne|Yaadon Ki Baaraat":"e","Jai Jai Shiv Shankar|Aap Ki Kasam":"m","Tere Bina Zindagi Se|Aandhi":"m","Mehbooba Mehbooba|Sholay":"e","Yeh Dosti Hum Nahin Todenge|Sholay":"e","Kabhi Kabhie Mere Dil Mein|Kabhi Kabhie":"e","My Name Is Anthony Gonsalves|Amar Akbar Anthony":"e","Parda Hai Parda|Amar Akbar Anthony":"e","Bachna Ae Haseeno|Hum Kisise Kum Naheen":"e","Khaike Paan Banaras Wala|Don":"e","O Saathi Re|Muqaddar Ka Sikandar":"m","Dafliwale Dafli Baja|Sargam":"d","Om Shanti Om|Karz":"e","Aap Jaisa Koi|Qurbani":"e","Yaad Aa Rahi Hai|Love Story":"d","Dil Cheez Kya Hai|Umrao Jaan":"e","Jimmy Jimmy Aaja|Disco Dancer":"e","Ae Zindagi Gale Laga Le|Sadma":"m","Hawa Hawai|Mr. India":"e","Papa Kehte Hain|Qayamat Se Qayamat Tak":"e","Ek Do Teen|Tezaab":"e","Dil Deewana|Maine Pyar Kiya":"e","Kabootar Ja Ja|Maine Pyar Kiya":"e","Tumse Milke|Parinda":"m","Oye Oye|Tridev":"d","Pehla Nasha|Jo Jeeta Wohi Sikandar":"e","Jaadu Teri Nazar|Darr":"m","Choli Ke Peeche|Khalnayak":"e","Didi Tera Devar Deewana|Hum Aapke Hain Koun..!":"e","Ae Kaash Ke Hum|Kabhi Haan Kabhi Naa":"d","Tu Cheez Badi Hai Mast|Mohra":"e","Tujhe Dekha To Ye Jaana Sanam|Dilwale Dulhania Le Jayenge":"e","Hai Rama|Rangeela":"m","Tanha Tanha|Rangeela":"d","Sandese Aate Hain|Border":"e","Dil To Pagal Hai|Dil To Pagal Hai":"e","Chand Taare|Yes Boss":"d","Chaiyya Chaiyya|Dil Se..":"e","Kuch Kuch Hota Hai|Kuch Kuch Hota Hai":"e","Taal Se Taal Mila|Taal":"e","Dola Re Dola|Devdas":"e","Bhaage Re Mann|Chameli":"d","Kal Ho Naa Ho|Kal Ho Naa Ho":"e","Dhoom Machale|Dhoom":"e","Kajra Re|Bunty Aur Babli":"e","Kaisi Paheli Zindagani|Parineeta":"d","Bheegi Bheegi|Gangster":"m","Beedi|Omkara":"m","Rang De Basanti|Rang De Basanti":"m","Tere Bina|Guru":"m","Aaoge Jab Tum|Jab We Met":"m","Pappu Can't Dance|Jaane Tu Ya Jaane Na":"d","Dhan Te Nan|Kaminey":"m","Masakali|Delhi-6":"e","Ainvayi Ainvayi|Band Baaja Baaraat":"d","Ik Junoon|Zindagi Na Milegi Dobara":"d","Senorita|Zindagi Na Milegi Dobara":"e","Tum Hi Ho|Aashiqui 2":"e","Ye Tune Kya Kiya|Once Upon a Time in Mumbai Dobaara!":"d","Badtameez Dil|Yeh Jawaani Hai Deewani":"e","Deewani Mastani|Bajirao Mastani":"e","Gerua|Dilwale":"e","Agar Tum Saath Ho|Tamasha":"e","Channa Mereya|Ae Dil Hai Mushkil":"e","Nashe Si Chadh Gayi|Befikre":"m","Kar Gayi Chull|Kapoor & Sons":"m","Sahiba|Phillauri":"d","Dilbaro|Raazi":"m","Apna Time Aayega|Gully Boy":"e","Bekhayali|Kabir Singh":"e","Ghungroo|War":"m","Rait Zara Si|Atrangi Re":"d","Kesariya|Brahmastra":"e","Arjan Vailly|Animal":"m","Chaleya|Jawan":"e","Jhoome Jo Pathaan|Pathaan":"e","Tum Kya Mile|Rocky Aur Rani Kii Prem Kahaani":"d","Aaj Ki Raat|Stree 2":"e","Dheere Dheere Se|Aashiqui":"e","Nazar Ke Samne|Aashiqui":"m","Mujhe Neend Na Aaye|Dil":"d","Jab Koi Baat Bigad Jaye|Jurm":"e","Dekha Hai Pehli Baar|Saajan":"m","Bahut Pyar Karte Hain|Saajan":"m","Dil Hai Ke Manta Nahin|Dil Hai Ke Manta Nahin":"e","Tumhe Apna Banane Ki Kasam|Sadak":"d","Saathiya Tune Kya Kiya|Love":"d","Dhak Dhak Karne Laga|Beta":"e","Tu Mujhe Kabool|Khuda Gawah":"d","Aisi Deewangi|Deewana":"m","Ae Mere Humsafar|Baazigar":"m","Tu Mere Saamne|Darr":"m","Ghunghat Ki Aad Se|Hum Hain Rahi Pyar Ke":"d","Nayak Nahi Khalnayak|Khalnayak":"m","Ek Ladki Ko Dekha|1942: A Love Story":"e","Kuch Na Kaho|1942: A Love Story":"m","Tip Tip Barsa Paani|Mohra":"e","Pehla Pehla Pyar Hai|Hum Aapke Hain Koun..!":"d","Mujhse Juda Hokar|Hum Aapke Hain Koun..!":"d","Chura Ke Dil Mera|Main Khiladi Tu Anari":"e","Ole Ole|Yeh Dillagi":"e","Jeeta Tha Jiske Liye|Dilwale":"m","Rangeela Re|Rangeela":"m","Mehndi Laga Ke Rakhna|Dilwale Dulhania Le Jayenge":"e","Ruk Ja O Dil Deewane|Dilwale Dulhania Le Jayenge":"m","Jaati Hoon Main|Karan Arjun":"d","Husn Hai Suhana|Coolie No. 1":"e","Pardesi Pardesi|Raja Hindustani":"e","Aaye Ho Meri Zindagi Mein|Raja Hindustani":"d","Yaara O Yaara|Jeet":"d","Jhanjhariya|Krishna":"d","Ghar Se Nikalte Hi|Papa Kehte Hain":"d","Yeh Dil Deewana|Pardes":"m","I Love My India|Pardes":"m","Neend Churai Meri|Ishq":"d","Duniya Haseeno Ka Mela|Gupt":"d","Main Koi Aisa Geet Gaoon|Yes Boss":"d","Are Re Are|Dil To Pagal Hai":"m","Koi Mil Gaya|Kuch Kuch Hota Hai":"e","Ladki Badi Anjani Hai|Kuch Kuch Hota Hai":"d","Pyaar To Hona Hi Tha|Pyaar To Hona Hi Tha":"d","Sapne Mein Milti Hai|Satya":"d","Chamma Chamma|China Gate":"e","Nimbooda|Hum Dil De Chuke Sanam":"m","Tadap Tadap|Hum Dil De Chuke Sanam":"e","Ishq Bina|Taal":"d","Hoshwalon Ko Khabar Kya|Sarfarosh":"m","Chaha Hai Tujhko|Mann":"d","Chahe Koi Mujhe Junglee Kahe|Junglee":"m","Ehsan Tera Hoga Mujh Par|Junglee":"m","Teri Pyari Pyari Surat Ko|Sasural":"d","Husnwale Tera Jawab Nahin|Gharana":"d","Ae Gulbadan|Professor":"d","Baar Baar Dekho|China Town":"m","Yeh Mera Prem Patra|Sangam":"m","Chahunga Main Tujhe|Dosti":"m","Yeh Chand Sa Roshan Chehra|Kashmir Ki Kali":"e","Pukarta Chala Hoon Main|Mere Sanam":"m","Ae Nargis-e-Mastana|Arzoo":"d","Mere Dushman|Aaye Din Bahar Ke":"d","Dil Ke Jharokhe Mein|Brahmachari":"d","Teri Aankhon Ke Siva|Chirag":"d","Yeh Duniya Yeh Mehfil|Heer Raanjha":"m","Zindagi Ka Safar|Safar":"m","Zindagi Ek Safar Hai Suhana|Andaz":"e","Chingari Koi Bhadke|Amar Prem":"m","Kuch To Log Kahenge|Amar Prem":"e","O Mere Dil Ke Chain|Mere Jeevan Saathi":"e","Diye Jalte Hain|Namak Haraam":"d","Pal Pal Dil Ke Paas|Blackmail":"e","Chalte Chalte Mere Yeh Geet|Chalte Chalte":"d","Mere Naina Sawan Bhadon|Mehbooba":"m","Pag Ghungroo Baandh|Namak Halaal":"m","Jaane Kahan Gaye Woh Din|Mera Naam Joker":"m","Jis Gali Mein Tera Ghar|Kati Patang":"d","Kai Baar Yunhi Dekha Hai|Rajnigandha":"d","Main Pal Do Pal Ka Shayar|Kabhi Kabhie":"m","Chanchal Sheetal Nirmal Komal|Satyam Shivam Sundaram":"d","Sheesha Ho Ya Dil Ho|Aasha":"d","Dard-e-Dil|Karz":"m","Yamma Yamma|Shaan":"m","Dekha Ek Khwab|Silsila":"m","Neele Neele Ambar Par|Kalaakaar":"m","Jab Hum Jawan Honge|Betaab":"d","Lambi Judai|Hero":"e","Zihaal-e-Miskin|Ghulami":"d","Tumse Milkar Na Jaane Kyun|Pyaar Jhukta Nahin":"d","Main Teri Dushman|Nagina":"m","Ae Watan Tere Liye|Karma":"d","My Name Is Lakhan|Ram Lakhan":"e","Bole Chudiyan|Kabhi Khushi Kabhie Gham":"e","Suraj Hua Maddham|Kabhi Khushi Kabhie Gham":"e","Mitwa|Lagaan":"m","Radha Kaise Na Jale|Lagaan":"m","Idhar Chala Main Udhar Chala|Koi... Mil Gaya":"d","Main Hoon Na|Main Hoon Na":"m","Dus Bahane|Dus":"e","Dard-e-Disco|Om Shanti Om":"e"};
+var LEVELS=[["all","All"],["e","Easy"],["m","Medium"],["d","Difficult"]];
+function levelOf(s){return SONG_LEVEL[key(s)]||"m";}
+
 var ERAS=[["all","Everything"],["60s","1960s"],["70s","1970s"],["80s","1980s"],["90s","1990s"],["00s","2000s"],["10s","2010s"],["20s","2020s"]];
 var TYPES=[["film","Name the film","One question a track"],["house","Full house","One clip, four questions off it"]];
 var MODES=[
@@ -739,7 +749,7 @@ var PRESET = {"Chaudhvin Ka Chand Ho|Chaudhvin Ka Chand":{"id":"uEgnjhIK9sc","st
 var $=function(id){return document.getElementById(id);};
 var clipTimer=null, meterTimer=null;
 var cfg=load();
-var S={era:"all",mode:"hook",type:"film",queue:[],i:0,sub:0,subQs:[],
+var S={lvl:"all",era:"all",mode:"hook",type:"film",queue:[],i:0,sub:0,subQs:[],
        score:0,correct:0,asked:0,firstTry:0,plays:0,locked:false};
 
 function safe(fn,fb){try{return fn();}catch(e){return fb;}}
@@ -771,8 +781,10 @@ function parseId(v){
 function ready(s){var c=cfg[key(s)];return (c&&c.id)?c:null;}
 function readySongs(){return SONGS.filter(ready);}
 function houseSongs(){return SONGS.filter(function(s){return ready(s)&&META[key(s)];});}
-function poolFor(type,era){
+function poolFor(type,era,lvl){
+  if(lvl===undefined)lvl=S.lvl;
   var base=(type==="house")?houseSongs():readySongs();
+  if(lvl!=="all")base=base.filter(function(s){return levelOf(s)===lvl;});
   return (era==="all")?base:base.filter(function(s){return s[3]===era;});
 }
 function shuffle(a){var r=a.slice();for(var i=r.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=r[i];r[i]=r[j];r[j]=t;}return r;}
@@ -851,10 +863,27 @@ function paintPicks(){
     mb.appendChild(b);
   });
 
+  var lb=$("levels");lb.innerHTML="";
+  LEVELS.forEach(function(l){
+    var n=poolFor(S.type,"all",l[0]).length;
+    var b=document.createElement("button");
+    b.className="pick";b.type="button";
+    b.setAttribute("aria-pressed",String(l[0]===S.lvl));
+    b.textContent=l[1]+" ("+n+")";
+    b.disabled=n<4;
+    b.addEventListener("click",function(){
+      S.lvl=l[0];
+      /* an era with too little left in this level can't stay chosen */
+      if(S.era!=="all"&&poolFor(S.type,S.era,S.lvl).length<4)S.era="all";
+      paintPicks();
+    });
+    lb.appendChild(b);
+  });
+
   $("eraWrap").hidden=(S.type==="house");
   var eb=$("eras");eb.innerHTML="";
   ERAS.forEach(function(e){
-    var n=poolFor(S.type,e[0]).length;
+    var n=poolFor(S.type,e[0],S.lvl).length;
     var b=document.createElement("button");
     b.className="pick";b.type="button";
     b.setAttribute("aria-pressed",String(e[0]===S.era));
@@ -891,7 +920,7 @@ function paintStart(){
 
 /* ---------- build a round ---------- */
 function begin(){
-  var pool=poolFor(S.type,S.era);
+  var pool=poolFor(S.type,S.era,S.lvl);
   if(pool.length<4){paintStart();return;}
   var want=(S.type==="house")?TRACKS_HOUSE:TRACKS_FILM;
   S.queue=shuffle(pool).slice(0,Math.min(want,pool.length));
