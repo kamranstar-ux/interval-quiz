@@ -846,11 +846,11 @@ var LEVELS=[["all","All"],["e","Easy"],["m","Medium"],["d","Difficult"]];
 function levelOf(s){return SONG_LEVEL[key(s)]||"m";}
 
 var ERAS=[["all","Everything"],["60s","1960s"],["70s","1970s"],["80s","1980s"],["90s","1990s"],["00s","2000s"],["10s","2010s"],["20s","2020s"]];
-var TYPES=[["film","Name the film","One question a track"],["house","Full house","One clip, four questions off it"],["scene","Scene ka Scene","A famous scene \u2014 name the film"]];
+var TYPES=[["film","Name the song or film","The hook asks the film, the rest ask the song"],["house","Full house","One clip, four questions off it"],["scene","Scene ka Scene","A famous scene \u2014 name the film"]];
 var MODES=[
-  ["hook","The hook","10s from the mukhda"],
-  ["prelude","The prelude","First 10s, music only"],
-  ["antara","The antara","10s from the middle verse"]
+  ["hook","The hook","10s from the mukhda \u2014 name the film"],
+  ["prelude","The prelude","First 10s, music only \u2014 name the song"],
+  ["antara","The antara","10s from the middle verse \u2014 name the song"]
 ];
 var CLIP_LEN={hook:10,prelude:10,antara:10};
 var SCENE_LEN=15;
@@ -1014,7 +1014,7 @@ function paintPicks(){
   });
 
   var mLabel=(S.type==="scene")?"fifteen seconds":MODES.filter(function(m){return m[0]===S.mode;})[0][1].toLowerCase();
-  var tLabel=(S.type==="scene")?"Scene ka Scene":(S.type==="house")?"Full house":"Name the film";
+  var tLabel=(S.type==="scene")?"Scene ka Scene":(S.type==="house")?"Full house":(S.mode==="hook"?"Name the film":"Name the song");
   $("mastsub").textContent=tLabel+" · "+mLabel;
 }
 
@@ -1081,14 +1081,40 @@ function askableFields(song){
   });
 }
 
+/* Three other titles, same era first so the choice is a real one. Decoys come
+   from other films, since two songs from one film would make the question
+   ambiguous rather than hard. */
+function titleDecoys(song){
+  var seen={},out=[];
+  seen[song[0]]=1;
+  shuffle(SONGS.filter(function(s){return s[3]===song[3]&&s[1]!==song[1];}))
+    .forEach(function(s){if(!seen[s[0]]){seen[s[0]]=1;out.push(s[0]);}});
+  shuffle(SONGS).forEach(function(s){
+    if(out.length<3&&!seen[s[0]]&&s[1]!==song[1]){seen[s[0]]=1;out.push(s[0]);}
+  });
+  return out.slice(0,3);
+}
+
+/* The hook carries the vocal line everyone recognises, so it asks for the film.
+   The prelude and the antara are the parts you have to place by ear, so they
+   ask which song it is. */
+function primaryQ(song){
+  if(S.mode==="hook"){
+    return {q:"Which film is this song from?",right:song[1],
+            opts:shuffle(filmDecoys(song).concat([song[1]]))};
+  }
+  return {q:"Which song is this?",right:song[0],
+          opts:shuffle(titleDecoys(song).concat([song[0]]))};
+}
+
 function buildSubQs(song){
   if(isScene(song)){
     return [{q:"Which film is this scene from?",right:song[1],opts:shuffle(song[2].slice())}];
   }
   if(S.type==="film"){
-    return [{q:"Which film is this song from?",right:song[1],opts:shuffle(filmDecoys(song).concat([song[1]]))}];
+    return [primaryQ(song)];
   }
-  var qs=[{q:"Which film is this song from?",right:song[1],opts:shuffle(filmDecoys(song).concat([song[1]]))}];
+  var qs=[primaryQ(song)];
   shuffle(askableFields(song)).slice(0,SUBQ-1).forEach(function(f){
     var right=META[key(song)][f[0]];
     qs.push({q:f[1],right:right,opts:shuffle(fieldDecoys(song,f[0]).concat([right]))});
