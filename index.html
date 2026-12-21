@@ -847,7 +847,7 @@ var SONG_LEN = 10, SCENE_LEN = 15;
 
 var S = { lvl:"all", round:"mixed", mode:"hook", len:"all",
           queue:[], i:0, score:0, correct:0, streak:0, best:0, asked:0,
-          locked:true, left:TIME, tid:null, misses:[], plays:0,
+          locked:true, left:TIME, tid:null, misses:[], plays:0, counting:false, armed:false, clipLen:0,
           hintTimer:null, clipTimer:null, meterTimer:null };
 
 var tapMode = safe(function(){ return localStorage.getItem("interval.tap") !== "0"; }, true);
@@ -1070,7 +1070,7 @@ function ask(){
   var audio = !!Qn.audio;
   $("speaker").hidden = !audio;
   $("audioBtns").hidden = !audio;
-  $("meterwrap").hidden = audio;
+  $("meterwrap").hidden = false;
   if (audio){
     $("cone").className = "cone";
     $("spkH").textContent = "Ready";
@@ -1078,6 +1078,7 @@ function ask(){
                                                     : "Tap play to hear the clip";
     $("btnReplay").disabled = false;
     $("btnPlay").disabled = false;
+    setPlayBtn(false);
   }
 
   var box = $("opts"); box.innerHTML = "";
@@ -1091,7 +1092,7 @@ function ask(){
     box.appendChild(b);
   });
 
-  if (audio){ $("meter").style.width = "0%"; }
+  if (audio){ $("meter").className = "meter"; $("meter").style.width = "0%"; }
   else { startTimer(); }
 }
 
@@ -1212,12 +1213,45 @@ function setTap(on){
   $("btnSound").textContent = on ? "Try autoplay" : "Tap to play";
   $("speaker").classList.toggle("tappable", !!on);
 }
-function stopClip(){
-  if (S.clipTimer){ clearTimeout(S.clipTimer); S.clipTimer = null; }
+function setPlayBtn(stopping){
+  $("btnPlay").textContent = stopping ? "Stop clip" : "Play clip";
+}
+function clearCount(){
   if (S.meterTimer){ clearInterval(S.meterTimer); S.meterTimer = null; }
+  if (S.clipTimer){ clearTimeout(S.clipTimer); S.clipTimer = null; }
+  S.counting = false; S.armed = false;
+}
+function stopClip(){
+  clearCount();
   var box = $("yt"), f = box && box.querySelector("iframe");
   if (f) f.src = "about:blank";
   $("cone").className = "cone";
+  $("meter").className = "meter";
+  $("meter").style.width = "0%";
+  setPlayBtn(false);
+}
+/* Stopping early is the point of the button, so the clip can be cut the moment
+   you have heard enough \u2014 or the moment you know you have not. */
+function endClip(early){
+  stopClip();
+  $("spkH").textContent = "Your call";
+  $("spkP").textContent = early ? "Stopped early. Answer, or play it again."
+                                : "That is the whole clip. Answer, or play it again.";
+}
+function startCountdown(len){
+  clearCount();
+  S.counting = true;
+  var endAt = Date.now() + len * 1000;
+  $("cone").className = "cone on";
+  setPlayBtn(true);
+  $("spkH").textContent = "Playing";
+  S.meterTimer = setInterval(function(){
+    var left = Math.max(0, endAt - Date.now());
+    $("meter").style.width = (left / (len * 1000) * 100) + "%";
+    $("meter").className = (left <= 3000) ? "meter low" : "meter";
+    $("spkP").textContent = Math.ceil(left / 1000) + "s left \u2014 stop it early if you like";
+    if (left <= 0) endClip(false);
+  }, 100);
 }
 function showHint(){
   var Qn = S.cur;
@@ -1229,38 +1263,35 @@ function showHint(){
 function playClip(){
   var Qn = S.cur;
   if (!Qn || !Qn.audio) return;
+  if (S.counting || S.armed){ endClip(true); return; }   /* the button doubles as Stop */
   var a = Qn.audio;
   S.plays++;
   $("btnReplay").disabled = S.plays >= 3;
   stopClip();
-
+  S.clipLen = a.len;
   if (Qn.hint && !S.hintTimer){
     S.hintTimer = setTimeout(showHint, a.len * 1000 + 600);
   }
-
   if (tapMode){
     frame().src = clipSrc(a.id, a.start, a.len, false);
     $("ytmask").classList.add("pass");
     $("spkH").textContent = "\u25B6  Tap here";
-    $("spkP").textContent = "Tap this panel \u2014 " + a.len + " seconds, then it stops itself.";
+    $("spkP").textContent = "Tap this panel \u2014 " + a.len + "s. The timer starts when it does.";
+    S.armed = true;
+    setPlayBtn(true);
     return;
   }
   $("ytmask").classList.remove("pass");
   frame().src = clipSrc(a.id, a.start, a.len, true);
-  $("cone").className = "cone on";
-  $("spkH").textContent = "Playing";
-  $("spkP").textContent = a.len + " seconds from " + a.start + "s";
-  var t0 = Date.now();
-  S.meterTimer = setInterval(function(){
-    var p = Math.min(1, (Date.now() - t0) / (a.len * 1000));
-    $("meter").style.width = (p * 100) + "%";
-  }, 100);
-  S.clipTimer = setTimeout(function(){
-    stopClip();
-    $("spkH").textContent = "Your call";
-    $("spkP").textContent = "Pick a film, or play it once more.";
-  }, a.len * 1000);
+  startCountdown(a.len);
 }
+/* In tap mode the clip starts inside the YouTube frame, which steals focus from
+   this page \u2014 that is the only signal available that playback has begun. */
+window.addEventListener("blur", function(){
+  if (S.armed && !$("scrPlay").hidden && S.cur && S.cur.audio){
+    startCountdown(S.clipLen || 10);
+  }
+});
 
 /* ============================ wiring ============================ */
 $("btnStart").addEventListener("click", begin);
