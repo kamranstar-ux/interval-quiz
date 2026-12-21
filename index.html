@@ -147,6 +147,10 @@ img{max-width:100%}
 .tally .k{font-family:var(--f-stub);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft);margin-top:5px}
 .secthead{font-family:var(--f-stub);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
 
+.hint{border-left:3px solid var(--amber);background:rgba(184,130,15,.09);
+  padding:10px 13px;font-size:15px;font-style:italic;line-height:1.35}
+.hint .hk{display:block;font-family:var(--f-stub);font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;font-style:normal;color:var(--ink-soft);margin-bottom:4px}
 .warn{border:1.5px solid var(--amber);background:rgba(184,130,15,.1);padding:13px 15px;font-size:14.5px}
 .rows{display:flex;flex-direction:column;gap:1.5px;background:var(--rule);border:1.5px solid var(--rule);
   max-height:470px;overflow-y:auto}
@@ -210,7 +214,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-stub);font-size:11.5px;
             <div class="secthead" style="margin-bottom:8px">Round</div>
             <div class="btnrow" id="types"></div>
           </div>
-          <div>
+          <div id="modeWrap">
             <div class="secthead" style="margin-bottom:8px">What you hear</div>
             <div class="btnrow" id="modes"></div>
           </div>
@@ -249,6 +253,7 @@ textarea{width:100%;min-height:110px;font-family:var(--f-stub);font-size:11.5px;
             <button class="btn ghost" id="btnSkip" hidden>Skip track</button>
           </div>
           <h2 class="qtext" id="qtext">Which film is this song from?</h2>
+          <div class="hint" id="hint" hidden></div>
           <div class="opts" id="opts"></div>
           <div class="reveal" id="reveal" hidden>
             <div class="vline" id="vline">—</div>
@@ -730,17 +735,125 @@ var FIELDS = [
 /* Difficulty is how famous the song is, not how old it is: E = superhit that
    everyone knows, M = a hit or a standard, D = everything else. */
 var SONG_LEVEL = {"Chaudhvin Ka Chand Ho|Chaudhvin Ka Chand":"e","Pyar Kiya To Darna Kya|Mughal-e-Azam":"e","Chalo Ek Baar Phir Se|Gumrah":"m","Mere Mehboob Tujhe|Mere Mehboob":"m","Jo Wada Kiya Woh Nibhana Padega|Taj Mahal":"m","Taarif Karoon Kya Uski|Kashmir Ki Kali":"e","Dost Dost Na Raha|Sangam":"m","Lag Ja Gale|Woh Kaun Thi?":"e","Aaj Phir Jeene Ki Tamanna Hai|Guide":"m","Jaan Pehchan Ho|Gumnaam":"m","Ae Meri Zohra Jabeen|Waqt":"e","Baharon Phool Barsao|Suraj":"m","Aaja Aaja Main Hoon Pyar Tera|Teesri Manzil":"m","Likhe Jo Khat Tujhe|Kanyadaan":"m","Ek Chatur Naar|Padosan":"e","Mere Sapno Ki Rani|Aradhana":"e","Roop Tera Mastana|Aradhana":"e","Yeh Shaam Mastani|Kati Patang":"m","Piya Tu Ab To Aaja|Caravan":"m","Dum Maro Dum|Hare Rama Hare Krishna":"e","Chalte Chalte|Pakeezah":"m","Main Shayar To Nahin|Bobby":"m","Chura Liya Hai Tumne|Yaadon Ki Baaraat":"e","Jai Jai Shiv Shankar|Aap Ki Kasam":"m","Tere Bina Zindagi Se|Aandhi":"m","Mehbooba Mehbooba|Sholay":"e","Yeh Dosti Hum Nahin Todenge|Sholay":"e","Kabhi Kabhie Mere Dil Mein|Kabhi Kabhie":"e","My Name Is Anthony Gonsalves|Amar Akbar Anthony":"e","Parda Hai Parda|Amar Akbar Anthony":"e","Bachna Ae Haseeno|Hum Kisise Kum Naheen":"e","Khaike Paan Banaras Wala|Don":"e","O Saathi Re|Muqaddar Ka Sikandar":"m","Dafliwale Dafli Baja|Sargam":"d","Om Shanti Om|Karz":"e","Aap Jaisa Koi|Qurbani":"e","Yaad Aa Rahi Hai|Love Story":"d","Dil Cheez Kya Hai|Umrao Jaan":"e","Jimmy Jimmy Aaja|Disco Dancer":"e","Ae Zindagi Gale Laga Le|Sadma":"m","Hawa Hawai|Mr. India":"e","Papa Kehte Hain|Qayamat Se Qayamat Tak":"e","Ek Do Teen|Tezaab":"e","Dil Deewana|Maine Pyar Kiya":"e","Kabootar Ja Ja|Maine Pyar Kiya":"e","Tumse Milke|Parinda":"m","Oye Oye|Tridev":"d","Pehla Nasha|Jo Jeeta Wohi Sikandar":"e","Jaadu Teri Nazar|Darr":"m","Choli Ke Peeche|Khalnayak":"e","Didi Tera Devar Deewana|Hum Aapke Hain Koun..!":"e","Ae Kaash Ke Hum|Kabhi Haan Kabhi Naa":"d","Tu Cheez Badi Hai Mast|Mohra":"e","Tujhe Dekha To Ye Jaana Sanam|Dilwale Dulhania Le Jayenge":"e","Hai Rama|Rangeela":"m","Tanha Tanha|Rangeela":"d","Sandese Aate Hain|Border":"e","Dil To Pagal Hai|Dil To Pagal Hai":"e","Chand Taare|Yes Boss":"d","Chaiyya Chaiyya|Dil Se..":"e","Kuch Kuch Hota Hai|Kuch Kuch Hota Hai":"e","Taal Se Taal Mila|Taal":"e","Dola Re Dola|Devdas":"e","Bhaage Re Mann|Chameli":"d","Kal Ho Naa Ho|Kal Ho Naa Ho":"e","Dhoom Machale|Dhoom":"e","Kajra Re|Bunty Aur Babli":"e","Kaisi Paheli Zindagani|Parineeta":"d","Bheegi Bheegi|Gangster":"m","Beedi|Omkara":"m","Rang De Basanti|Rang De Basanti":"m","Tere Bina|Guru":"m","Aaoge Jab Tum|Jab We Met":"m","Pappu Can't Dance|Jaane Tu Ya Jaane Na":"d","Dhan Te Nan|Kaminey":"m","Masakali|Delhi-6":"e","Ainvayi Ainvayi|Band Baaja Baaraat":"d","Ik Junoon|Zindagi Na Milegi Dobara":"d","Senorita|Zindagi Na Milegi Dobara":"e","Tum Hi Ho|Aashiqui 2":"e","Ye Tune Kya Kiya|Once Upon a Time in Mumbai Dobaara!":"d","Badtameez Dil|Yeh Jawaani Hai Deewani":"e","Deewani Mastani|Bajirao Mastani":"e","Gerua|Dilwale":"e","Agar Tum Saath Ho|Tamasha":"e","Channa Mereya|Ae Dil Hai Mushkil":"e","Nashe Si Chadh Gayi|Befikre":"m","Kar Gayi Chull|Kapoor & Sons":"m","Sahiba|Phillauri":"d","Dilbaro|Raazi":"m","Apna Time Aayega|Gully Boy":"e","Bekhayali|Kabir Singh":"e","Ghungroo|War":"m","Rait Zara Si|Atrangi Re":"d","Kesariya|Brahmastra":"e","Arjan Vailly|Animal":"m","Chaleya|Jawan":"e","Jhoome Jo Pathaan|Pathaan":"e","Tum Kya Mile|Rocky Aur Rani Kii Prem Kahaani":"d","Aaj Ki Raat|Stree 2":"e","Dheere Dheere Se|Aashiqui":"e","Nazar Ke Samne|Aashiqui":"m","Mujhe Neend Na Aaye|Dil":"d","Jab Koi Baat Bigad Jaye|Jurm":"e","Dekha Hai Pehli Baar|Saajan":"m","Bahut Pyar Karte Hain|Saajan":"m","Dil Hai Ke Manta Nahin|Dil Hai Ke Manta Nahin":"e","Tumhe Apna Banane Ki Kasam|Sadak":"d","Saathiya Tune Kya Kiya|Love":"d","Dhak Dhak Karne Laga|Beta":"e","Tu Mujhe Kabool|Khuda Gawah":"d","Aisi Deewangi|Deewana":"m","Ae Mere Humsafar|Baazigar":"m","Tu Mere Saamne|Darr":"m","Ghunghat Ki Aad Se|Hum Hain Rahi Pyar Ke":"d","Nayak Nahi Khalnayak|Khalnayak":"m","Ek Ladki Ko Dekha|1942: A Love Story":"e","Kuch Na Kaho|1942: A Love Story":"m","Tip Tip Barsa Paani|Mohra":"e","Pehla Pehla Pyar Hai|Hum Aapke Hain Koun..!":"d","Mujhse Juda Hokar|Hum Aapke Hain Koun..!":"d","Chura Ke Dil Mera|Main Khiladi Tu Anari":"e","Ole Ole|Yeh Dillagi":"e","Jeeta Tha Jiske Liye|Dilwale":"m","Rangeela Re|Rangeela":"m","Mehndi Laga Ke Rakhna|Dilwale Dulhania Le Jayenge":"e","Ruk Ja O Dil Deewane|Dilwale Dulhania Le Jayenge":"m","Jaati Hoon Main|Karan Arjun":"d","Husn Hai Suhana|Coolie No. 1":"e","Pardesi Pardesi|Raja Hindustani":"e","Aaye Ho Meri Zindagi Mein|Raja Hindustani":"d","Yaara O Yaara|Jeet":"d","Jhanjhariya|Krishna":"d","Ghar Se Nikalte Hi|Papa Kehte Hain":"d","Yeh Dil Deewana|Pardes":"m","I Love My India|Pardes":"m","Neend Churai Meri|Ishq":"d","Duniya Haseeno Ka Mela|Gupt":"d","Main Koi Aisa Geet Gaoon|Yes Boss":"d","Are Re Are|Dil To Pagal Hai":"m","Koi Mil Gaya|Kuch Kuch Hota Hai":"e","Ladki Badi Anjani Hai|Kuch Kuch Hota Hai":"d","Pyaar To Hona Hi Tha|Pyaar To Hona Hi Tha":"d","Sapne Mein Milti Hai|Satya":"d","Chamma Chamma|China Gate":"e","Nimbooda|Hum Dil De Chuke Sanam":"m","Tadap Tadap|Hum Dil De Chuke Sanam":"e","Ishq Bina|Taal":"d","Hoshwalon Ko Khabar Kya|Sarfarosh":"m","Chaha Hai Tujhko|Mann":"d","Chahe Koi Mujhe Junglee Kahe|Junglee":"m","Ehsan Tera Hoga Mujh Par|Junglee":"m","Teri Pyari Pyari Surat Ko|Sasural":"d","Husnwale Tera Jawab Nahin|Gharana":"d","Ae Gulbadan|Professor":"d","Baar Baar Dekho|China Town":"m","Yeh Mera Prem Patra|Sangam":"m","Chahunga Main Tujhe|Dosti":"m","Yeh Chand Sa Roshan Chehra|Kashmir Ki Kali":"e","Pukarta Chala Hoon Main|Mere Sanam":"m","Ae Nargis-e-Mastana|Arzoo":"d","Mere Dushman|Aaye Din Bahar Ke":"d","Dil Ke Jharokhe Mein|Brahmachari":"d","Teri Aankhon Ke Siva|Chirag":"d","Yeh Duniya Yeh Mehfil|Heer Raanjha":"m","Zindagi Ka Safar|Safar":"m","Zindagi Ek Safar Hai Suhana|Andaz":"e","Chingari Koi Bhadke|Amar Prem":"m","Kuch To Log Kahenge|Amar Prem":"e","O Mere Dil Ke Chain|Mere Jeevan Saathi":"e","Diye Jalte Hain|Namak Haraam":"d","Pal Pal Dil Ke Paas|Blackmail":"e","Chalte Chalte Mere Yeh Geet|Chalte Chalte":"d","Mere Naina Sawan Bhadon|Mehbooba":"m","Pag Ghungroo Baandh|Namak Halaal":"m","Jaane Kahan Gaye Woh Din|Mera Naam Joker":"m","Jis Gali Mein Tera Ghar|Kati Patang":"d","Kai Baar Yunhi Dekha Hai|Rajnigandha":"d","Main Pal Do Pal Ka Shayar|Kabhi Kabhie":"m","Chanchal Sheetal Nirmal Komal|Satyam Shivam Sundaram":"d","Sheesha Ho Ya Dil Ho|Aasha":"d","Dard-e-Dil|Karz":"m","Yamma Yamma|Shaan":"m","Dekha Ek Khwab|Silsila":"m","Neele Neele Ambar Par|Kalaakaar":"m","Jab Hum Jawan Honge|Betaab":"d","Lambi Judai|Hero":"e","Zihaal-e-Miskin|Ghulami":"d","Tumse Milkar Na Jaane Kyun|Pyaar Jhukta Nahin":"d","Main Teri Dushman|Nagina":"m","Ae Watan Tere Liye|Karma":"d","My Name Is Lakhan|Ram Lakhan":"e","Bole Chudiyan|Kabhi Khushi Kabhie Gham":"e","Suraj Hua Maddham|Kabhi Khushi Kabhie Gham":"e","Mitwa|Lagaan":"m","Radha Kaise Na Jale|Lagaan":"m","Idhar Chala Main Udhar Chala|Koi... Mil Gaya":"d","Main Hoon Na|Main Hoon Na":"m","Dus Bahane|Dus":"e","Dard-e-Disco|Om Shanti Om":"e"};
+var SCENES=[
+["Jo dar gaya, samjho mar gaya","Sholay",["Sharaabi","Anand","Gol Maal","Sholay"],3,"Gabbar Singh, to his own men. Amjad Khan was near-unknown when Ramesh Sippy cast him.","e","SsSZWH9aloc",12],
+["Tera kya hoga Kalia","Sholay",["Sholay","Zanjeer","Maine Pyar Kiya","Deewaar"],0,"Gabbar toying with a dacoit before shooting him. Salim-Javed wrote the scene.","e","SsSZWH9aloc",56],
+["Basanti, in kutton ke saamne mat nachna","Sholay",["Maine Pyar Kiya","Zanjeer","Sholay","Gol Maal"],2,"Veeru, tied up, as Basanti is made to dance on broken glass.","e","SsSZWH9aloc",100],
+["Ye haath mujhe de de Thakur","Sholay",["Amar Prem","Zanjeer","Sholay","Silsila"],2,"Gabbar before severing Thakur's arms — the film's cruellest beat.","e","SsSZWH9aloc",144],
+["Tumhara naam kya hai Basanti","Sholay",["Zanjeer","Sholay","Sharaabi","Maine Pyar Kiya"],1,"Veeru, who already knows her name, to a woman who never stops talking.","e","SsSZWH9aloc",188],
+["Holi kab hai, kab hai Holi","Sholay",["Sholay","Gol Maal","Zanjeer","Anand"],0,"Gabbar planning his raid around the village festival.","e","SsSZWH9aloc",232],
+["Bahut yaarana lagta hai","Sholay",["Sholay","Amar Prem","Pakeezah","Silsila"],0,"Gabbar, watching Jai and Veeru fight as one unit.","m","SsSZWH9aloc",276],
+["Aaj khush toh bahut hoge tum","Deewaar",["Deewaar","Sholay","Amar Akbar Anthony","Jaane Bhi Do Yaaro"],0,"Vijay in the temple, addressing a god he has refused all film.","e","9Q73n78cYls",12],
+["Main aaj bhi phenke hue paise nahi uthata","Deewaar",["Deewaar","Sharaabi","Gol Maal","Anand"],0,"Vijay to the dock boss who once humiliated him.","e","9Q73n78cYls",137],
+["Mere paas maa hai","Deewaar",["Deewaar","Waqt","Sholay","Zanjeer"],0,"Ravi ends an argument about wealth by refusing its terms.","e","9Q73n78cYls",261],
+["Ye police station hai, tumhare baap ka ghar nahi","Zanjeer",["Pakeezah","Zanjeer","Amar Prem","Deewaar"],1,"Inspector Vijay Khanna to Sher Khan — the scene that made Amitabh Bachchan a star.","e","PD2Nol-wNuw",348],
+["Beehad mein baaghi hote hain, dacait milte hain parliament mein","Paan Singh Tomar",["Swades","Masaan","Gangs of Wasseypur","Paan Singh Tomar"],3,"Tigmanshu Dhulia directed. Irrfan Khan won the National Award for Best Actor.","d","CETnPQ3bfww",286],
+["Vijay Dinanath Chauhan, poora naam","Agneepath",["Andaz Apna Apna","Munna Bhai M.B.B.S.","Agneepath","Dil To Pagal Hai"],2,"The hoarse-voiced role that won Amitabh Bachchan his first National Award.","e","F3RX0UzF0FU",117],
+["I can talk English, I can walk English","Namak Halaal",["Maine Pyar Kiya","Gol Maal","Darr","Namak Halaal"],3,"Arjun Singh's monologue, built around Kader Khan's dialogue and largely improvised.","e","L7vwnD8vWmk",177],
+["Main aur meri tanhai aksar ye baatein karte hain","Silsila",["Rangeela","Agneepath","Zanjeer","Silsila"],3,"Yash Chopra's film, which cast Amitabh Bachchan opposite both Jaya and Rekha.","e","Gnff1WJicHU",88],
+["Death and shit, both can come anytime, anywhere","Piku",["Kahaani","Jab We Met","Piku","Om Shanti Om"],2,"Bhaskor Banerjee, the hypochondriac father. Shoojit Sircar directed; Amitabh Bachchan won a National Award for it.","d","Ok3tuMO-vEk",106],
+["Moochein ho toh Nathulal jaisi","Sharaabi",["Damini","Sharaabi","Agneepath","Anand"],1,"Vicky to a tongawala, in Prakash Mehra's film with a Bappi Lahiri score.","m","WHTICd8izgI",290],
+["Babumoshai, zindagi badi honi chahiye, lambi nahi","Anand",["Mughal-e-Azam","Anand","Pakeezah","Amar Prem"],1,"Hrishikesh Mukherjee directed; Gulzar wrote the dialogue.","e","6H-68QXKECY",12],
+["Zindagi aur maut uparwale ke haath hai, jahanpanah","Anand",["Anand","Amar Akbar Anthony","Pakeezah","Amar Prem"],0,"Rajesh Khanna's terminally ill patient, to the doctor treating him.","d","6H-68QXKECY",426],
+["Aapke paon dekhe, bahut haseen hain","Pakeezah",["Pakeezah","Namak Halaal","Deewaar","Waqt"],0,"The note left on a sleeping courtesan's feet. Kamal Amrohi took fourteen years to finish the film.","e","Daz2uDLdYO0",248],
+["Salim tujhe marne nahi dega aur hum tujhe jeene nahi denge","Mughal-e-Azam",["Anand","Zanjeer","Pakeezah","Mughal-e-Azam"],3,"Akbar to Anarkali. K. Asif directed; Naushad scored it.","m","SDJDtRTt6I4",57],
+["Jinke apne ghar sheeshe ke hon, wo doosron par patthar nahi phenka karte","Waqt",["Pakeezah","Sholay","Amar Akbar Anthony","Waqt"],3,"Raaj Kumar's delivery in Yash Chopra's film set the template for a generation of screen lawyers.","d","s2Q2MwfQjqE",70],
+["Aisa toh aadmi life mein do ich time bhaagta hai","Amar Akbar Anthony",["Deewaar","Silsila","Sharaabi","Amar Akbar Anthony"],3,"Anthony Gonsalves, in Manmohan Desai's biggest hit.","m","Ot0Yiqu0JTI",144],
+["2nd October ko hum Panjim gaye the","Drishyam",["Raazi","Drishyam","Piku","Dabangg"],1,"The alibi the whole plot rests on. Nishikant Kamat remade Jeethu Joseph's Malayalam original.","d","zMXmHrGzUyM",142],
+["Ye Hindu ka khoon, ye Musalman ka khoon","Krantiveer",["Gadar: Ek Prem Katha","Krantiveer","Rangeela","Welcome"],1,"Nana Patekar's courtroom outburst won him the National Award for Best Actor.","d","XUnUiCDH4yg",98],
+["Ye dhai kilo ka haath jab kisi pe padta hai, toh aadmi uthta nahi, uth jaata hai","Damini",["Kabhi Khushi Kabhie Gham","Silsila","Gol Maal","Damini"],3,"Sunny Deol as the alcoholic lawyer Govind. Dilip Shukla wrote the dialogue.","e","u4qVgCFfTTM",49],
+["Dosti ka ek usool hai madam — no sorry, no thank you","Maine Pyar Kiya",["Baazigar","Devdas","Maine Pyar Kiya","Amar Akbar Anthony"],2,"Prem to Suman. Sooraj Barjatya's debut, and Salman Khan's first lead.","e","0_UH_utRpA0",174],
+["Thoda khao, thoda phenko","Jaane Bhi Do Yaaro",["Sharaabi","Rangeela","Jaane Bhi Do Yaaro","Pakeezah"],2,"Kundan Shah's satire, which flopped on release and became the benchmark Indian comedy.","d","hlRuQC70Mbs",74],
+["Bade bade deshon mein aisi chhoti chhoti baatein hoti rehti hain","Dilwale Dulhania Le Jayenge",["Koi... Mil Gaya","Dilwale Dulhania Le Jayenge","Jaane Bhi Do Yaaro","Kuch Kuch Hota Hai"],1,"Raj to Simran in Europe. The film calls back to the line in its closing stretch.","e","5HOjjJuL0TU",12],
+["Palat","Dilwale Dulhania Le Jayenge",["Dilwale Dulhania Le Jayenge","Baazigar","Satya","Damini"],0,"Raj willing Simran to turn around — a single word that carried a whole scene.","e","5HOjjJuL0TU",66],
+["Kabhi kabhi kuch jeetne ke liye kuch haarna bhi padta hai","Baazigar",["Gol Maal","Kuch Kuch Hota Hai","Agneepath","Baazigar"],3,"Abbas-Mustan cast Shah Rukh Khan as a murderer, which mainstream leads simply did not play.","m","s9ju2N-wezQ",40],
+["Saala ye dukh kahe khatam nahi hota be","Masaan",["Kabhi Khushi Kabhie Gham","Masaan","Kick","Kahaani"],1,"Deepak on the ghats at Banaras. Neeraj Ghaywan's debut won two prizes at Cannes.","d","YGBdg5ISIkk",76],
+["I love you K-k-k-Kiran","Darr",["Jab We Met","Gol Maal","Darr","Rangeela"],2,"Yash Chopra's stalker film. The stammer was Shah Rukh Khan's own addition.","e","jZHOw8WgeQ0",12],
+["Tu haan kar, ya na kar, tu hai meri Kiran","Darr",["Swades","Darr","Vaastav","Welcome"],1,"Rahul's refrain, scratched into walls throughout the film.","m","jZHOw8WgeQ0",142],
+["Pyaar dosti hai","Kuch Kuch Hota Hai",["Mohabbatein","Rangeela","Kuch Kuch Hota Hai","Lage Raho Munna Bhai"],2,"Rahul's thesis in Karan Johar's directorial debut.","e","03fP6Q04Rrs",12],
+["Hum ek baar jeete hain, ek baar marte hain, shaadi bhi ek baar hoti hai","Kuch Kuch Hota Hai",["Wanted","Damini","Kuch Kuch Hota Hai","Mohabbatein"],2,"Anjali, in the film that made Kajol and Shah Rukh Khan a default pairing.","m","03fP6Q04Rrs",66],
+["Someone somewhere is made for you","Dil To Pagal Hai",["Gadar: Ek Prem Katha","Dilwale Dulhania Le Jayenge","Satya","Dil To Pagal Hai"],3,"Yash Chopra's film won the National Award for Best Popular Film that year.","m","cT4Cz5FXov8",73],
+["Crime Master Gogo naam hai mera","Andaz Apna Apna",["A Wednesday","Agneepath","Andaz Apna Apna","Lage Raho Munna Bhai"],2,"Shakti Kapoor in a role that outlived the film's box-office failure.","e","gv5FhuVfeD0",12],
+["Galti se mistake ho gaya","Andaz Apna Apna",["Baazigar","Mohabbatein","Kuch Kuch Hota Hai","Andaz Apna Apna"],3,"Rajkumar Santoshi's comedy, which became unavoidable on television years after flopping.","e","gv5FhuVfeD0",311],
+["Yeh Teja Teja kya hai","Andaz Apna Apna",["Andaz Apna Apna","Hera Pheri","Sarkar","Dil To Pagal Hai"],0,"Paresh Rawal played both Teja and Ram Gopal Bajaj.","d","gv5FhuVfeD0",610],
+["Kya bolti tu","Rangeela",["Welcome","Wanted","Sharaabi","Rangeela"],3,"Munna the tout, in Ram Gopal Varma's film with A. R. Rahman's first Hindi score.","m","tTJ9bsE9ufw",299],
+["Mumbai ka king kaun? Bhiku Mhatre!","Satya",["Satya","Dilwale Dulhania Le Jayenge","Phir Hera Pheri","Hera Pheri"],0,"Manoj Bajpayee on a hilltop. The film effectively founded the modern Mumbai gangster genre.","m","G0ycN4hPRJ8",209],
+["Pachaas tola","Vaastav",["Band Baaja Baaraat","Dil To Pagal Hai","Vaastav","Chak De! India"],2,"Sanjay Dutt's gangster unravelling. Mahesh Manjrekar directed.","d","1WXUok6NfKU",55],
+["Yeh Baburao ka style hai","Hera Pheri",["Andaz Apna Apna","Paan Singh Tomar","Hera Pheri","Chennai Express"],2,"Paresh Rawal as the landlord. Priyadarshan remade the Malayalam Ramji Rao Speaking.","e","RRAPoQbA8ug",12],
+["Utha le re deva, utha le","Hera Pheri",["Damini","Hera Pheri","Rang De Basanti","Kick"],1,"Raju's prayer during the extortion call that drives the plot.","e","RRAPoQbA8ug",65],
+["Aaj mere paas building hai, property hai, bank balance hai — kya hai tumhare paas?","Hera Pheri",["Andaz Apna Apna","Hera Pheri","Kabhi Khushi Kabhie Gham","Rowdy Rathore"],1,"Raju parodying Deewaar, twenty-five years after the original.","d","RRAPoQbA8ug",118],
+["Risk toh Spiderman ko bhi lena padta hai, main toh phir bhi aadmi hoon","Phir Hera Pheri",["Gully Boy","Andhadhun","Munna Bhai M.B.B.S.","Phir Hera Pheri"],3,"Raju talking himself into another scheme. Neeraj Vora directed the sequel.","e","NZUmIMjONsg",79],
+["Hindustan zindabad tha, hai aur rahega","Gadar: Ek Prem Katha",["Kick","Welcome","Gadar: Ek Prem Katha","Piku"],2,"Tara Singh in Anil Sharma's film, which outgrossed Lagaan domestically despite releasing the same day.","e","zeO8-tfHgFk",318],
+["Nomoshkar, ek minute","Kahaani",["Gully Boy","Vaastav","Swades","Kahaani"],3,"Bob Biswas, the insurance agent, introducing himself before each killing. Sujoy Ghosh directed.","d","1h51CQwKU2k",101],
+["Parampara, Pratishtha, Anushasan","Mohabbatein",["Darr","Sarkar","Mohabbatein","Yeh Jawaani Hai Deewani"],2,"Narayan Shankar's three words for Gurukul. Aditya Chopra directed.","e","0QBeyPHDNVo",136],
+["Keh diya na, bas keh diya","Kabhi Khushi Kabhie Gham",["Maine Pyar Kiya","Vaastav","Baazigar","Kabhi Khushi Kabhie Gham"],3,"Yashvardhan Raichand closing every argument. Karan Johar directed.","e","l5AlJvkDecw",12],
+["It's all about loving your parents","Kabhi Khushi Kabhie Gham",["Lage Raho Munna Bhai","Om Shanti Om","Welcome","Kabhi Khushi Kabhie Gham"],3,"The film's English tagline, repeated inside it as dialogue.","e","l5AlJvkDecw",124],
+["Pushpa, I hate tears","Amar Prem",["Namak Halaal","Amar Akbar Anthony","Amar Prem","Mughal-e-Azam"],2,"Rajesh Khanna to Sharmila Tagore. Shakti Samanta directed; R. D. Burman scored it.","e","x9W-8UMlzwE",240],
+["Babuji ne kaha gaon chhod do","Devdas",["Dabangg","Devdas","Kabhi Khushi Kabhie Gham","Yeh Jawaani Hai Deewani"],1,"Sanjay Leela Bhansali's version, the third major Hindi adaptation of Sarat Chandra's novel.","d","I6i58To5qxU",223],
+["Tension lene ka nahi, sirf dene ka","Munna Bhai M.B.B.S.",["Piku","Masaan","Kick","Munna Bhai M.B.B.S."],3,"Rajkumar Hirani's debut, with Sanjay Dutt prescribing hugs instead of medicine.","e","SJkPjd8DBpE",12],
+["Jadoo ki jhappi","Munna Bhai M.B.B.S.",["Munna Bhai M.B.B.S.","3 Idiots","Piku","Rowdy Rathore"],0,"Doctors in India reported patients asking for it by name after the film.","e","SJkPjd8DBpE",458],
+["Chemical locha","Lage Raho Munna Bhai",["Lage Raho Munna Bhai","Rangeela","Article 15","Munna Bhai M.B.B.S."],0,"Munna's explanation for seeing Gandhi. The film put Gandhigiri into political vocabulary.","m","bw514NZjMck",43],
+["Jadoo","Koi... Mil Gaya",["Agneepath","Masaan","Koi... Mil Gaya","3 Idiots"],2,"Rakesh Roshan directed; Hrithik Roshan played Rohit. The alien's name came from the child characters.","e","X6fKy9D6los",68],
+["Main nahi maanta hamara desh duniya ka sabse mahan desh hai","Swades",["Paan Singh Tomar","Devdas","Andaz Apna Apna","Swades"],3,"Mohan Bhargava, the NASA engineer who returns. Ashutosh Gowariker directed.","m","7yEm67Ewy4o",44],
+["Nothing is more important than family","Sarkar",["Gadar: Ek Prem Katha","Om Shanti Om","Koi... Mil Gaya","Sarkar"],3,"Subhash Nagre's rule. Ram Gopal Varma drew openly on The Godfather.","d","OrPIDDG9da0",62],
+["Sattar minute","Chak De! India",["Dil To Pagal Hai","Darr","Singham","Chak De! India"],3,"Kabir Khan's half-time speech. Shimit Amin directed; Jaideep Sahni wrote it.","e","xK3x7EOA30s",12],
+["Agar kisi cheez ko dil se chaho toh poori kainaat tumhe usse milane ki koshish mein lag jaati hai","Om Shanti Om",["Lage Raho Munna Bhai","Om Shanti Om","Welcome","Krantiveer"],1,"Farah Khan's film borrowed the thought from The Alchemist and made it a national catchphrase.","e","GAk3eYDMDFw",66],
+["Koi bhi desh perfect nahi hota, usse behtar banana padta hai","Rang De Basanti",["Wanted","Damini","A Wednesday","Rang De Basanti"],3,"Rakeysh Omprakash Mehra directed; A. R. Rahman scored it.","m","1e2QIPLCvn0",12],
+["Zindagi jeene ke do hi tarike hote hain","Rang De Basanti",["Rangeela","Dangal","Gangs of Wasseypur","Rang De Basanti"],3,"DJ's framing of the choice the film puts to its characters.","m","1e2QIPLCvn0",464],
+["Hum kabhi Harijan ho jaate hain, kabhi Bahujan ho jaate hain — bas jan nahi ban paa rahe","Article 15",["Piku","Haider","Padmaavat","Article 15"],3,"Anubhav Sinha directed; Ayushmann Khurrana played the investigating officer.","d","dUWrin4zX-M",38],
+["Kamyabi ke peeche mat bhago, excellence ka peecha karo","3 Idiots",["Munna Bhai M.B.B.S.","A Wednesday","3 Idiots","12th Fail"],2,"Rancho's advice. Rajkumar Hirani adapted Chetan Bhagat's Five Point Someone.","m","iFkoP8y9648",12],
+["Bachcha kaabil bano, kaamyabi jhak maarke peeche aayegi","3 Idiots",["Rang De Basanti","Kahaani","Jab We Met","3 Idiots"],3,"Rancho arguing against the exam factory his college has become.","e","iFkoP8y9648",83],
+["Aal izz well","3 Idiots",["Gadar: Ek Prem Katha","Ae Dil Hai Mushkil","3 Idiots","Dabangg"],2,"A phrase short enough for an audience to chant back at the screen.","e","iFkoP8y9648",155],
+["Akeli ladki khuli hui tijori ki tarah hoti hai","Jab We Met",["Kick","Jab We Met","Gangs of Wasseypur","Shershaah"],1,"Geet, who then proves the opposite. Imtiaz Ali directed.","e","vya-hyF7NK8",12],
+["Main apni favourite hoon","Jab We Met",["Jab We Met","Yeh Jawaani Hai Deewani","Chak De! India","Mohabbatein"],0,"Kareena Kapoor's line, written as a throwaway and taken up as the film's thesis.","e","vya-hyF7NK8",405],
+["Control Uday, control","Welcome",["Welcome","Swades","Shershaah","Lage Raho Munna Bhai"],0,"Nana Patekar as the don with artistic ambitions. Anees Bazmee directed.","e","3-EJbpnGDEs",12],
+["Majnu bhai ki painting","Welcome",["Kuch Kuch Hota Hai","Lage Raho Munna Bhai","Haider","Welcome"],3,"Anil Kapoor's gangster-painter, whose work nobody dares criticise.","d","3-EJbpnGDEs",422],
+["Ek baar jo maine commitment kar di, uske baad toh main khud ki bhi nahi sunta","Wanted",["Wanted","Padmaavat","Devdas","Band Baaja Baaraat"],0,"Radhe, in the Prabhu Deva film that restarted Salman Khan's run of hits.","e","ID0EaPGVzUs",86],
+["Thappad se dar nahi lagta sahab, pyaar se lagta hai","Dabangg",["Piku","Dabangg","Satya","Article 15"],1,"Chulbul Pandey. Abhinav Kashyap's directorial debut.","e","yg8BMiwacnw",12],
+["Hum yahan ke Robin Hood hain, Robin Hood Pandey","Dabangg",["Dabangg","Om Shanti Om","Koi... Mil Gaya","Drishyam"],0,"Chulbul introducing himself, sunglasses tucked into the back of his belt.","m","yg8BMiwacnw",587],
+["Aata majhi satakli","Singham",["Singham","Andhadhun","Masaan","Rang De Basanti"],0,"Bajirao Singham. Rohit Shetty remade the Tamil original of the same name.","e","CmbmUwyzBrE",36],
+["Jo main bolta hoon woh main karta hoon","Rowdy Rathore",["Rowdy Rathore","Swades","Yeh Jawaani Hai Deewani","Raazi"],0,"Prabhu Deva directed; Akshay Kumar played the double role.","m","GAvU7HnYhEk",80],
+["Baap ka, dada ka, bhai ka, sabka badla lega re tera Faizal","Gangs of Wasseypur",["Andhadhun","Singham","Rang De Basanti","Gangs of Wasseypur"],3,"Faizal Khan's declaration. Anurag Kashyap premiered the film at Cannes as a single five-hour cut.","e","fS8SjwHwJyU",12],
+["Keh ke lunga","Gangs of Wasseypur",["Koi... Mil Gaya","Gangs of Wasseypur","Chennai Express","3 Idiots"],1,"The threat that runs across both parts of the film.","e","fS8SjwHwJyU",40],
+["Tumse na ho payega","Gangs of Wasseypur",["Gangs of Wasseypur","Dangal","Welcome","Gadar: Ek Prem Katha"],0,"Definite Khan's dismissal, which escaped the film entirely and became internet shorthand.","e","fS8SjwHwJyU",69],
+["Main ek common man hoon","A Wednesday",["Haider","Devdas","A Wednesday","Sarkar"],2,"Naseeruddin Shah's unnamed caller. Neeraj Pandey's directorial debut.","d","_7T1GT2TYDU",149],
+["Jab tak business aur bedroom alag hain, tab tak business profitable hai","Band Baaja Baaraat",["Gully Boy","Rang De Basanti","Band Baaja Baaraat","Chak De! India"],2,"Shruti's rule, which the film promptly breaks. Maneesh Sharma directed.","d","e6QMAFq8P54",36],
+["Jitna bhi try karo Bunny, kuch na kuch toh chhootega hi","Yeh Jawaani Hai Deewani",["Yeh Jawaani Hai Deewani","Rang De Basanti","Chak De! India","Haider"],0,"Naina to Bunny. Ayan Mukerji directed; Pritam scored it.","m","RVFILGSHowQ",12],
+["Don't underestimate the power of a common man","Chennai Express",["Band Baaja Baaraat","Vaastav","Drishyam","Chennai Express"],3,"Rahul, in Rohit Shetty's film with Shah Rukh Khan and Deepika Padukone.","e","HaiA-yJEayA",37],
+["Dil mein aata hoon, samajh mein nahi","Kick",["Kick","Drishyam","A Wednesday","Masaan"],0,"Devi Lal Singh. Sajid Nadiadwala's first film as director.","d","oMV4zNzcdWE",361],
+["Hum hain ki hum nahin","Haider",["Singham","Paan Singh Tomar","Gangs of Wasseypur","Haider"],3,"Vishal Bhardwaj's rendering of to be or not to be, set in 1995 Kashmir.","m","v0lJWgvhNjM",101],
+["Main udna chahta hoon, daudna chahta hoon, girna bhi chahta hoon","Yeh Jawaani Hai Deewani",["Yeh Jawaani Hai Deewani","Padmaavat","Raees","Band Baaja Baaraat"],0,"Bunny explaining why he cannot stay. Ayan Mukerji directed.","e","RVFILGSHowQ",150],
+["Mujhe states ke naam na sunai dete hain na dikhai dete hain","Chak De! India",["Pink","Chak De! India","Phir Hera Pheri","Rang De Basanti"],1,"Kabir Khan refusing to let his players identify by home state. Jaideep Sahni wrote it.","m","xK3x7EOA30s",66],
+["No means no","Pink",["Swades","Super 30","Rang De Basanti","Pink"],3,"Deepak Sehgal's courtroom argument. Aniruddha Roy Chowdhury directed.","e","0K0TIk-iHgY",117],
+["Mhari chhoriyan chhoron se kam hain ke","Dangal",["Haider","Dangal","Article 15","Welcome"],1,"Mahavir Singh Phogat. Nitesh Tiwari directed; the film became the highest-grossing Indian release worldwide.","e","ytK5Kq6fCos",40],
+["Koi dhandha chhota nahi hota","Raees",["Paan Singh Tomar","Raees","Pink","Haider"],1,"Raees Alam's inherited motto. Rahul Dholakia directed.","m","5J_yfL4CWIE",44],
+["Ek tarfa pyaar ki taqat hi kuch aur hoti hai","Ae Dil Hai Mushkil",["Wanted","Welcome","Ae Dil Hai Mushkil","Jab We Met"],2,"Ayan on unrequited love. Karan Johar directed; Pritam scored it.","m","3Ayrau5n3dU",52],
+["Watan ke aage kuch bhi nahi, khud bhi nahi","Raazi",["Haider","Singham","Raazi","12th Fail"],2,"Sehmat's father. Meghna Gulzar adapted Harinder Sikka's novel Calling Sehmat.","d","c4ZteOtHWQ0",52],
+["Rajputi kangan mein utni hi takat hai jitni Rajputi talwar mein","Padmaavat",["Yeh Jawaani Hai Deewani","Chennai Express","Singham","Padmaavat"],3,"Rani Padmavati. Sanjay Leela Bhansali's film released amid heavy protest.","d","VC266uhAqEk",148],
+["Life kya hai? Depends on the liver.","Andhadhun",["Andhadhun","Singham","Haider","Sarkar"],0,"The closing line of Sriram Raghavan's thriller, and the key to its unresolved ending.","m","ZFRUYiJqSBc",221],
+["Bohot hard","Gully Boy",["Gully Boy","Welcome","Super 30","Shershaah"],0,"MC Sher's verdict. Zoya Akhtar drew the story from Divine and Naezy.","e","0bIEmTT5IGY",42],
+["Ab raja ka beta raja nahi banega","Super 30",["Gully Boy","Andhadhun","Yeh Jawaani Hai Deewani","Super 30"],3,"Anand Kumar, the Patna teacher who coaches students from poor families for the IIT entrance.","d","C59VX34iYcs",56],
+["Yeh dil maange more","Shershaah",["Shershaah","Gangs of Wasseypur","3 Idiots","Paan Singh Tomar"],0,"Captain Vikram Batra's Kargil call sign. Vishnuvardhan directed; Sidharth Malhotra played him.","m","SO-LSS4bNls",45],
+["Restart","12th Fail",["Yeh Jawaani Hai Deewani","Kahaani","Raees","12th Fail"],3,"Manoj Kumar Sharma's one-word answer to failure. Vidhu Vinod Chopra directed.","m","WLJZ5VoU6DU",34],
+["Ramprasad Dashrathprasad Sharma","Gol Maal",["Baazigar","Gol Maal","Amar Akbar Anthony","Agneepath"],1,"The invented twin at the centre of Hrishikesh Mukherjee's comedy, played by Amol Palekar.","m","-f39yPbh0AU",142]
+];
+/* A scene entry is [line, film, options, answerIndex, fact, level, videoId, start].
+   The clip is a dialogue compilation from the right film and the window is unique
+   per line, so Sholay's seven never replay the same fifteen seconds. */
+function isScene(s){return s.length===8;}
+
 var LEVELS=[["all","All"],["e","Easy"],["m","Medium"],["d","Difficult"]];
 function levelOf(s){return SONG_LEVEL[key(s)]||"m";}
 
 var ERAS=[["all","Everything"],["60s","1960s"],["70s","1970s"],["80s","1980s"],["90s","1990s"],["00s","2000s"],["10s","2010s"],["20s","2020s"]];
-var TYPES=[["film","Name the film","One question a track"],["house","Full house","One clip, four questions off it"]];
+var TYPES=[["film","Name the film","One question a track"],["house","Full house","One clip, four questions off it"],["scene","Scene ka Scene","A famous scene \u2014 name the film"]];
 var MODES=[
   ["hook","The hook","10s from the mukhda"],
   ["prelude","The prelude","First 10s, music only"],
   ["antara","The antara","10s from the middle verse"]
 ];
 var CLIP_LEN={hook:10,prelude:10,antara:10};
+var SCENE_LEN=15;
 var VERDICTS=[[1.00,"Golden Ear","big"],[0.90,"Blockbuster","big"],[0.80,"Super Hit","hit"],[0.70,"Hit","hit"],[0.60,"Semi-Hit","hit"],[0.50,"Average",""],[0.30,"Below Average",""],[0,"Flop",""]];
 var KEYS=["A","B","C","D"];
 var TRACKS_FILM=10, TRACKS_HOUSE=5, SUBQ=4, DEFAULT_HOOK=42, DEFAULT_ANTARA=100;
@@ -778,11 +891,17 @@ function parseId(v){
        ||v.match(/\/embed\/([A-Za-z0-9_-]{11})/)||v.match(/\/shorts\/([A-Za-z0-9_-]{11})/);
   return m?m[1]:"";
 }
-function ready(s){var c=cfg[key(s)];return (c&&c.id)?c:null;}
+function ready(s){
+  if(isScene(s))return {id:s[6],start:s[7]};
+  var c=cfg[key(s)];return (c&&c.id)?c:null;
+}
 function readySongs(){return SONGS.filter(ready);}
 function houseSongs(){return SONGS.filter(function(s){return ready(s)&&META[key(s)];});}
 function poolFor(type,era,lvl){
   if(lvl===undefined)lvl=S.lvl;
+  if(type==="scene"){
+    return (lvl==="all")?SCENES.slice():SCENES.filter(function(s){return s[5]===lvl;});
+  }
   var base=(type==="house")?houseSongs():readySongs();
   if(lvl!=="all")base=base.filter(function(s){return levelOf(s)===lvl;});
   return (era==="all")?base:base.filter(function(s){return s[3]===era;});
@@ -880,7 +999,8 @@ function paintPicks(){
     lb.appendChild(b);
   });
 
-  $("eraWrap").hidden=(S.type==="house");
+  $("modeWrap").hidden=(S.type==="scene");
+  $("eraWrap").hidden=(S.type!=="film");
   var eb=$("eras");eb.innerHTML="";
   ERAS.forEach(function(e){
     var n=poolFor(S.type,e[0],S.lvl).length;
@@ -893,8 +1013,8 @@ function paintPicks(){
     eb.appendChild(b);
   });
 
-  var mLabel=MODES.filter(function(m){return m[0]===S.mode;})[0][1].toLowerCase();
-  var tLabel=(S.type==="house")?"Full house":"Name the film";
+  var mLabel=(S.type==="scene")?"fifteen seconds":MODES.filter(function(m){return m[0]===S.mode;})[0][1].toLowerCase();
+  var tLabel=(S.type==="scene")?"Scene ka Scene":(S.type==="house")?"Full house":"Name the film";
   $("mastsub").textContent=tLabel+" · "+mLabel;
 }
 
@@ -962,6 +1082,9 @@ function askableFields(song){
 }
 
 function buildSubQs(song){
+  if(isScene(song)){
+    return [{q:"Which film is this scene from?",right:song[1],opts:shuffle(song[2].slice())}];
+  }
   if(S.type==="film"){
     return [{q:"Which film is this song from?",right:song[1],opts:shuffle(filmDecoys(song).concat([song[1]]))}];
   }
@@ -973,8 +1096,17 @@ function buildSubQs(song){
   return qs;
 }
 
+function showHint(){
+  var song=S.queue[S.i];
+  if(!song||!isScene(song))return;
+  $("hint").hidden=false;
+  $("hint").innerHTML='<span class="hk">The line</span>\u201C'+song[0]+'\u201D';
+}
+
 function openTrack(){
   var song=S.queue[S.i];
+  if(S.hintTimer){clearTimeout(S.hintTimer);S.hintTimer=null;}
+  $("hint").hidden=true;
   S.plays=0;S.sub=0;S.locked=false;
   S.subQs=buildSubQs(song);
   $("btnPlay").disabled=false;
@@ -982,7 +1114,7 @@ function openTrack(){
   $("btnReplay").disabled=true;
   $("btnReplay").textContent="Replay (1 left)";
   $("spkH").textContent="Ready";
-  $("spkP").textContent="Tap play to hear the clip";
+  $("spkP").textContent=isScene(song)?"Tap play to hear the scene":"Tap play to hear the clip";
   $("cone").className="cone";
   $("meter").style.width="0%";
   $("btnSkip").hidden=false;   /* always available, in case a track stays silent */
@@ -1049,8 +1181,9 @@ function startSecond(c){
 function playClip(){
   var song=S.queue[S.i], c=ready(song);
   if(!c){clipFail("This track has no link saved.");return;}
-  var dur=CLIP_LEN[S.mode]||10;
-  var start=startSecond(c);
+  var scene=isScene(song);
+  var dur=scene?SCENE_LEN:(CLIP_LEN[S.mode]||10);
+  var start=scene?song[7]:startSecond(c);
 
   S.plays++;
   $("btnPlay").disabled=true;
@@ -1058,16 +1191,18 @@ function playClip(){
   $("btnReplay").textContent=S.plays>=2?"No replays left":"Replay (1 left)";
   $("cone").className="cone live";
   $("spkH").textContent="Playing";
-  $("spkP").textContent=(S.mode==="prelude")?"Ten seconds of the opening music"
+  $("spkP").textContent=scene?"Fifteen seconds of the scene"
+    :(S.mode==="prelude")?"Ten seconds of the opening music"
     :(S.mode==="antara")?("Ten seconds from the antara, at "+start+"s")
     :("Ten seconds from "+start+"s");
+  if(scene&&!S.hintTimer)S.hintTimer=setTimeout(showHint,dur*1000+600);
 
   if(tapMode){
     frame().src = clipSrc(c.id,start,dur,false);
     $("ytmask").classList.add("pass");
     $("cone").className="cone";
     $("spkH").textContent="\u25B6  Tap here";
-    $("spkP").textContent="Tap anywhere on this green panel \u2014 ten seconds, then it stops itself.";
+    $("spkP").textContent="Tap anywhere on this green panel \u2014 "+(scene?"fifteen":"ten")+" seconds, then it stops itself.";
     $("meter").style.width="0%";
     setTimeout(enableOpts,1200);
     return;
