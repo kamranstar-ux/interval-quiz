@@ -263,7 +263,8 @@ button{font-family:inherit;font-size:inherit;color:inherit}
         <button class="btn ghost" id="btnPlay" type="button">Play clip</button>
         <button class="btn ghost sm" id="btnReplay" type="button">Replay</button>
         <button class="btn ghost sm" id="btnSound" type="button">Try autoplay</button>
-        <button class="btn ghost sm" id="btnLater" type="button">Later in the clip</button>
+        <button class="btn ghost sm" id="btnEarlier" type="button">◀ Earlier</button>
+        <button class="btn ghost sm" id="btnLater" type="button">Later ▶</button>
         <button class="btn ghost sm" id="btnSkip" type="button">Skip</button>
       </div>
 
@@ -721,7 +722,7 @@ function key(s){ return s[0]+"|"+s[1]; }
 var LEVELS  = [["all","All"],["easy","Easy"],["medium","Medium"],["hard","Difficult"]];
 var LENGTHS = [["all","Everything"],["short","Quick round"]];
 var MODES   = [["hook","The hook","10s of the mukhda \u2014 name the film"],
-               ["prelude","The prelude","10s of the intro, past the label card \u2014 name the song"],
+               ["prelude","The prelude","the opening bars, before the singing \u2014 name the song"],
                ["antara","The antara","10s of a verse, not the refrain \u2014 name the song"]];
 
 /* A section's difficulty is a property of the question type. */
@@ -743,11 +744,15 @@ var VERDICTS = [[1,"All-Time Blockbuster","big"],[.9,"Blockbuster","big"],[.8,"S
 
 var QUICK_TEXT = 20, QUICK_AUDIO = 10, MIX_PER = 5;
 var TIME = 20, KEYS = ["A","B","C","D"];
-var SONG_LEN = 10, SCENE_LEN = 15, PROMO_SKIP = 10, NUDGE = 15;
+var SONG_LEN = 10, SCENE_LEN = 15;
+/* Label cards run about 5-8s. Starting at 7 is the earliest that clears most of
+   them, and the earlier the window sits the more of it is intro rather than
+   vocal. Seven seconds rather than ten, for the same reason. */
+var PROMO_SKIP = 7, PRELUDE_LEN = 7, NUDGE = 8, MIN_START = 2;
 
 var S = { lvl:"all", round:"mixed", mode:"hook", len:"all",
           queue:[], i:0, score:0, correct:0, streak:0, best:0, asked:0,
-          locked:true, left:TIME, tid:null, misses:[], plays:0, counting:false, armed:false, clipLen:0, offIdx:0,
+          locked:true, left:TIME, tid:null, misses:[], plays:0, counting:false, armed:false, clipLen:0, offIdx:0, mark:"",
           hintTimer:null, clipTimer:null, meterTimer:null };
 
 var tapMode = safe(function(){ return localStorage.getItem("interval.tap") !== "0"; }, true);
@@ -834,7 +839,8 @@ function question(item){
   }
   if (item.kind === "scene"){
     return { q:"Which film is this scene from?", opts:shuffle(r[2].slice()), right:r[1],
-             fact:r[4], hint:r[0], audio:{ id:r[6], offs:[r[7]], len:SCENE_LEN, shift:0 } };
+             fact:r[4], hint:r[0], audio:{ id:r[6], offs:[r[7]], len:SCENE_LEN, shift:0,
+                                  slot:"scene|" + r[6] + "|" + r[7] } };
   }
   var c = PRESET[key(r)];
   var offs;
@@ -849,7 +855,8 @@ function question(item){
   } else {
     offs = [(+c.start || 42)];
   }
-  var aud = { id:c.id, offs:offs, len:SONG_LEN, shift:0 };
+  var aud = { id:c.id, offs:offs, len:(S.mode === "prelude" ? PRELUDE_LEN : SONG_LEN),
+              shift:0, slot:key(r) + "|" + S.mode };
   if (S.mode === "hook"){
     return { q:"Which film is this song from?", opts:shuffle(filmDecoys(r).concat([r[1]])),
              right:r[1], fact:songFact(r), audio:aud, hint:null };
@@ -1118,6 +1125,20 @@ function clipSrc(id, start, dur, auto){
     "?playsinline=1&controls=0&rel=0&modestbranding=1&disablekb=1&fs=0" +
     "&autoplay=" + (auto ? 1 : 0) + "&start=" + start + "&end=" + (start + dur);
 }
+/* I cannot listen to any of these, so some windows will open on a logo or on a
+   vocal. A correction made here is kept, so a clip is only ever fixed once. */
+function shifts(){
+  return safe(function(){ return JSON.parse(localStorage.getItem("interval.off") || "{}"); }, {}) || {};
+}
+function savedShift(a){ var m = shifts(); return (a && a.slot && m[a.slot]) || 0; }
+function saveShift(a, delta){
+  if (!a || !a.slot) return;
+  var m = shifts();
+  m[a.slot] = (m[a.slot] || 0) + delta;
+  if (!m[a.slot]) delete m[a.slot];
+  safe(function(){ localStorage.setItem("interval.off", JSON.stringify(m)); });
+}
+
 function setTap(on){
   tapMode = on;
   safe(function(){ localStorage.setItem("interval.tap", on ? "1" : "0"); });
@@ -1160,7 +1181,7 @@ function startCountdown(len){
     var left = Math.max(0, endAt - Date.now());
     $("meter").style.width = (left / (len * 1000) * 100) + "%";
     $("meter").className = (left <= 3000) ? "meter low" : "meter";
-    $("spkP").textContent = Math.ceil(left / 1000) + "s left \u2014 stop it early if you like";
+    $("spkP").textContent = Math.ceil(left / 1000) + "s left" + (S.mark || "");
     if (left <= 0) endClip(false);
   }, 100);
 }
@@ -1180,7 +1201,8 @@ function playClip(){
   $("btnReplay").disabled = S.plays >= 3;
   stopClip();
   S.clipLen = a.len;
-  var at = a.offs[S.offIdx % a.offs.length] + (a.shift || 0);
+  var at = Math.max(MIN_START, a.offs[S.offIdx % a.offs.length] + (a.shift || 0) + savedShift(a));
+  S.mark = savedShift(a) ? " \u00b7 your offset" : "";
   if (Qn.hint && !S.hintTimer){
     S.hintTimer = setTimeout(showHint, a.len * 1000 + 600);
   }
@@ -1188,7 +1210,7 @@ function playClip(){
     frame().src = clipSrc(a.id, at, a.len, false);
     $("ytmask").classList.add("pass");
     $("spkH").textContent = "\u25B6  Tap here";
-    $("spkP").textContent = "Tap this panel \u2014 " + a.len + "s. The timer starts when it does.";
+    $("spkP").textContent = "Tap this panel \u2014 " + a.len + "s." + S.mark;
     S.armed = true;
     setPlayBtn(true);
     return;
@@ -1222,13 +1244,19 @@ $("btnSound").addEventListener("click", function(){
 });
 /* I cannot listen to these clips, so a window can land on a label sting or on a
    mukhda repeat. This moves it on without costing a replay. */
-$("btnLater").addEventListener("click", function(){
-  if (!S.cur || !S.cur.audio) return;
-  stopClip();            /* same guard: stop first, then restart further in */
-  S.cur.audio.shift = (S.cur.audio.shift || 0) + NUDGE;
-  S.plays = Math.max(0, S.plays - 1);   /* a nudge should not cost a replay */
+function nudge(delta){
+  var a = S.cur && S.cur.audio;
+  if (!a) return;
+  var now = a.offs[S.offIdx % a.offs.length] + (a.shift || 0) + savedShift(a);
+  if (now + delta < MIN_START) delta = MIN_START - now;
+  if (!delta) return;
+  stopClip();                            /* stop first, or the Stop guard eats it */
+  saveShift(a, delta);                   /* and remember it for next time */
+  S.plays = Math.max(0, S.plays - 1);    /* a nudge should not cost a replay */
   playClip();
-});
+}
+$("btnLater").addEventListener("click", function(){ nudge(NUDGE); });
+$("btnEarlier").addEventListener("click", function(){ nudge(-NUDGE); });
 $("btnSkip").addEventListener("click", function(){ if (!S.locked){ S.locked = true; } stopClip(); next(); });
 
 document.addEventListener("keydown", function(e){
