@@ -722,7 +722,7 @@ function key(s){ return s[0]+"|"+s[1]; }
 var LEVELS  = [["all","All"],["easy","Easy"],["medium","Medium"],["hard","Difficult"]];
 var LENGTHS = [["all","Everything"],["short","Quick round"]];
 var MODES   = [["hook","The hook","10s of the mukhda \u2014 name the film"],
-               ["prelude","The prelude","the opening bars, before the singing \u2014 name the song"],
+               ["prelude","The prelude","the opening bars \u2014 name the song"],
                ["antara","The antara","10s of a verse, not the refrain \u2014 name the song"]];
 
 /* A section's difficulty is a property of the question type. */
@@ -748,7 +748,11 @@ var SONG_LEN = 10, SCENE_LEN = 15;
 /* Label cards run about 5-8s. Starting at 7 is the earliest that clears most of
    them, and the earlier the window sits the more of it is intro rather than
    vocal. Seven seconds rather than ten, for the same reason. */
-var PROMO_SKIP = 7, PRELUDE_LEN = 7, NUDGE = 8, MIN_START = 2;
+/* The window has to clear the label card without falling into the silent gap
+   that usually follows it. Seven seconds was clear of the card but often landed
+   in that gap, so the window now starts a beat later and runs long enough to
+   reach the first bars whether they begin at 9 seconds or at 18. */
+var PROMO_SKIP = 8, PRELUDE_LEN = 12, NUDGE = 8, MIN_START = 2;
 
 var S = { lvl:"all", round:"mixed", mode:"hook", len:"all",
           queue:[], i:0, score:0, correct:0, streak:0, best:0, asked:0,
